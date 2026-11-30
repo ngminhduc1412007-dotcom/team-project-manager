@@ -1,6 +1,7 @@
 from typing import Optional
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+from app.core.security import get_password_strength_error
 from app.schemas.users import UserResponse, UserRole
 
 
@@ -58,7 +59,10 @@ class RegisterRequest(BaseModel):
     @field_validator("password", mode="before")
     @classmethod
     def validate_password(cls, v):
-        return _validate_password_strength(v, field_label="Mật khẩu", min_len=8)
+        err = get_password_strength_error(v, is_new_password=False)
+        if err:
+            raise ValueError(err)
+        return v
 
     @field_validator("full_name", mode="before")
     @classmethod

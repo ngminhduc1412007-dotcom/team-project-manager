@@ -230,10 +230,24 @@ function validateRegister() {
     regEmailError.classList.remove("is-visible");
   }
 
-  // 3. Mật khẩu
-  if (!password || password.length < 8) {
+  // 3. Mật khẩu (bắt buộc mật khẩu mạnh: >= 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt)
+  const isStrongRegPassword =
+    password &&
+    password.length >= 8 &&
+    /[A-Z]/.test(password) &&
+    /[a-z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9\s]/.test(password);
+
+  if (!password) {
     regPasswordInput.classList.add("is-invalid");
-    regPasswordError.textContent = "Mật khẩu phải có tối thiểu 8 ký tự";
+    regPasswordError.textContent = "Vui lòng nhập mật khẩu";
+    regPasswordError.classList.add("is-visible");
+    isValid = false;
+  } else if (!isStrongRegPassword) {
+    regPasswordInput.classList.add("is-invalid");
+    regPasswordError.textContent =
+      "Mật khẩu quá yếu vui lòng chọn mật khẩu mạnh hơn! (Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt)";
     regPasswordError.classList.add("is-visible");
     isValid = false;
   } else {
@@ -279,7 +293,11 @@ regForm.addEventListener("submit", async (e) => {
       await api.post("/auth/register", data);
     } catch (apiErr) {
       if (apiErr.status && apiErr.status > 0) {
-        throw apiErr;
+        const firstErr =
+          Array.isArray(apiErr.data?.errors) && apiErr.data.errors.length > 0
+            ? apiErr.data.errors[0]?.message || apiErr.data.errors[0]?.msg
+            : null;
+        throw new Error(firstErr || apiErr.data?.message || apiErr.message || "Đăng ký tài khoản thất bại.");
       }
       console.warn("Backend API không khả dụng, mô phỏng đăng ký demo.");
     }

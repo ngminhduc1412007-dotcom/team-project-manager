@@ -24,17 +24,19 @@ class UserBase(BaseModel):
 
 # Schema nhận dữ liệu khi tạo/đăng ký tài khoản người dùng mới.
 class UserCreate(UserBase):
-    password: str = Field(..., min_length=8, max_length=100, description="Mật khẩu chưa băm (tối thiểu 8 ký tự)")
+    password: str = Field(
+        ...,
+        min_length=8,
+        max_length=100,
+        description="Mật khẩu chưa băm (tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt)",
+    )
 
     @field_validator("password", mode="before")
     @classmethod
     def validate_password(cls, v):
-        if v is None or not isinstance(v, str) or not v.strip():
-            raise ValueError("Mật khẩu không được để trống hoặc chỉ chứa khoảng trắng.")
-        if len(v.strip()) < 8:
-            raise ValueError("Mật khẩu phải có độ dài tối thiểu 8 ký tự.")
-        if len(v) > 100:
-            raise ValueError("Mật khẩu không được vượt quá 100 ký tự.")
+        err = get_password_strength_error(v, is_new_password=False)
+        if err:
+            raise ValueError(err)
         return v
 
 
@@ -53,12 +55,9 @@ class UserUpdate(BaseModel):
     def validate_password(cls, v):
         if v is None:
             return None
-        if not isinstance(v, str) or not v.strip():
-            raise ValueError("Mật khẩu không được để trống hoặc chỉ chứa khoảng trắng.")
-        if len(v.strip()) < 8:
-            raise ValueError("Mật khẩu phải có độ dài tối thiểu 8 ký tự.")
-        if len(v) > 100:
-            raise ValueError("Mật khẩu không được vượt quá 100 ký tự.")
+        err = get_password_strength_error(v, is_new_password=False)
+        if err:
+            raise ValueError(err)
         return v
 
 

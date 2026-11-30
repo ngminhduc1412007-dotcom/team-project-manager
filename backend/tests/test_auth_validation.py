@@ -79,7 +79,7 @@ def test_register_normalizes_email_and_fullname(db):
     """Đăng ký tự động chuẩn hóa email về chữ thường, trim khoảng trắng họ tên."""
     req = RegisterRequest(
         email="  Student1@PTIT.EDU.VN  ",
-        password="password123",
+        password="Password@123",
         full_name="  Nguyễn Văn An  ",
         role="student",
     )
@@ -93,33 +93,33 @@ def test_register_normalizes_email_and_fullname(db):
 
 
 def test_register_invalid_inputs_validation_errors():
-    """Đăng ký với email sai, tên rỗng, mật khẩu toàn khoảng trắng, role sai -> ValidationError."""
+    """Đăng ký với email sai, tên rỗng, mật khẩu yếu, role sai -> ValidationError."""
     # 1. Tên rỗng / chỉ chứa khoảng trắng
     for bad_name in ["", "   ", None]:
         with pytest.raises(ValidationError) as exc_info:
-            RegisterRequest(email="a@ptit.edu.vn", password="password123", full_name=bad_name)
+            RegisterRequest(email="a@ptit.edu.vn", password="Password@123", full_name=bad_name)
         assert any("Họ và tên không được để trống" in err["msg"] for err in exc_info.value.errors())
 
-    # 2. Mật khẩu toàn khoảng trắng hoặc quá ngắn (< 8 ký tự, kể cả 6 ký tự '123456')
+    # 2. Mật khẩu toàn khoảng trắng hoặc mật khẩu yếu (ngắn, thiếu hoa/thường/số/ký tự đặc biệt)
     with pytest.raises(ValidationError) as exc_pw_space:
         RegisterRequest(email="a@ptit.edu.vn", password="        ", full_name="An")
     assert any("không được để trống" in err["msg"] for err in exc_pw_space.value.errors())
 
-    for short_pw in ["123", "123456", "1234567"]:
-        with pytest.raises(ValidationError) as exc_pw_short:
-            RegisterRequest(email="a@ptit.edu.vn", password=short_pw, full_name="An")
-        assert any("tối thiểu 8 ký tự" in err["msg"] for err in exc_pw_short.value.errors())
+    for weak_pw in ["123", "123456", "12345678", "password123", "PASSWORD@123", "Password123", "Password@abc"]:
+        with pytest.raises(ValidationError) as exc_pw_weak:
+            RegisterRequest(email="a@ptit.edu.vn", password=weak_pw, full_name="An")
+        assert any("Mật khẩu quá yếu" in err["msg"] for err in exc_pw_weak.value.errors())
 
     # 3. Role không hợp lệ
     with pytest.raises(ValidationError) as exc_role:
-        RegisterRequest(email="a@ptit.edu.vn", password="password123", full_name="An", role="SUPERADMIN")
+        RegisterRequest(email="a@ptit.edu.vn", password="Password@123", full_name="An", role="SUPERADMIN")
     assert any("Vai trò không hợp lệ" in err["msg"] for err in exc_role.value.errors())
 
 
 def test_register_invalid_email_localized_handler():
     """Lỗi email không hợp lệ được chuẩn hóa sang tiếng Việt qua validation_exception_handler."""
     with pytest.raises(ValidationError) as exc_info:
-        RegisterRequest(email="not-an-email", password="password123", full_name="An")
+        RegisterRequest(email="not-an-email", password="Password@123", full_name="An")
 
     raw_errors = [dict(err, loc=("body",) + tuple(err["loc"])) for err in exc_info.value.errors()]
     resp = _run_async(
@@ -135,10 +135,10 @@ def test_register_invalid_email_localized_handler():
 
 def test_register_duplicate_email_unified_error(db):
     """Đăng ký trùng email (kể cả khác hoa/thường) -> BadRequestException 400 chuẩn hóa."""
-    req1 = RegisterRequest(email="dup@ptit.edu.vn", password="password123", full_name="User 1")
+    req1 = RegisterRequest(email="dup@ptit.edu.vn", password="Password@123", full_name="User 1")
     register_user_service(db=db, register_data=req1)
 
-    req2 = RegisterRequest(email="DUP@ptit.edu.vn", password="password123", full_name="User 2")
+    req2 = RegisterRequest(email="DUP@ptit.edu.vn", password="Password@123", full_name="User 2")
     with pytest.raises(BadRequestException) as exc_info:
         register_user_service(db=db, register_data=req2)
 
@@ -156,9 +156,9 @@ def test_login_normalizes_email_and_succeeds(db):
     """Đăng nhập hỗ trợ email có khoảng trắng hoặc chữ hoa."""
     register_user_service(
         db=db,
-        register_data=RegisterRequest(email="login@ptit.edu.vn", password="secret123", full_name="Login User"),
+        register_data=RegisterRequest(email="login@ptit.edu.vn", password="Secret@123", full_name="Login User"),
     )
-    login_req = LoginRequest(email="  LOGIN@PTIT.EDU.VN ", password="secret123")
+    login_req = LoginRequest(email="  LOGIN@PTIT.EDU.VN ", password="Secret@123")
     res = login_user_service(db=db, login_data=login_req)
     assert "access_token" in res
     assert "refresh_token" in res
@@ -177,7 +177,7 @@ def test_login_wrong_credentials_and_inactive_user(db):
     """Sai mật khẩu -> 401; Tài khoản bị khóa -> 403 với cấu trúc thống nhất."""
     user = register_user_service(
         db=db,
-        register_data=RegisterRequest(email="locked@ptit.edu.vn", password="secret123", full_name="Locked"),
+        register_data=RegisterRequest(email="locked@ptit.edu.vn", password="Secret@123", full_name="Locked"),
     )
 
     # Sai mật khẩu -> 401
@@ -191,7 +191,7 @@ def test_login_wrong_credentials_and_inactive_user(db):
     user.is_active = False
     db.commit()
     with pytest.raises(ForbiddenException) as exc_403:
-        login_user_service(db=db, login_data=LoginRequest(email="locked@ptit.edu.vn", password="secret123"))
+        login_user_service(db=db, login_data=LoginRequest(email="locked@ptit.edu.vn", password="Secret@123"))
     resp_403 = _run_async(app_exception_handler(_make_request("/api/auth/login"), exc_403.value))
     assert resp_403.status_code == 403
     assert json.loads(resp_403.body.decode("utf-8"))["message"] == "Tài khoản đã bị vô hiệu hóa."
@@ -234,7 +234,7 @@ def test_change_password_success_and_wrong_old_password(db):
     """Đổi mật khẩu thành công và chặn mật khẩu cũ sai ở tầng CRUD."""
     user = register_user_service(
         db=db,
-        register_data=RegisterRequest(email="cpw@ptit.edu.vn", password="oldpassword123", full_name="CPW User"),
+        register_data=RegisterRequest(email="cpw@ptit.edu.vn", password="OldPassword@123", full_name="CPW User"),
     )
 
     with pytest.raises(BadRequestException) as exc_wrong:
@@ -243,7 +243,7 @@ def test_change_password_success_and_wrong_old_password(db):
     assert "không chính xác" in exc_wrong.value.message
 
     req = ChangePasswordRequest(
-        old_password="oldpassword123",
+        old_password="OldPassword@123",
         new_password="NewPassword@123",
         confirm_password="NewPassword@123",
     )

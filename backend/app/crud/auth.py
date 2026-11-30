@@ -10,6 +10,7 @@ from app.core.security import (
     create_access_token,
     create_refresh_token,
     decode_refresh_token,
+    get_password_strength_error,
     hash_password,
     verify_password,
 )
@@ -39,11 +40,16 @@ def _issue_tokens(user: User) -> Dict[str, str]:
     }
 
 
-# Nghiệp vụ đăng ký: kiểm tra trùng email, băm mật khẩu và lưu người dùng mới.
+# Nghiệp vụ đăng ký: kiểm tra độ mạnh mật khẩu, kiểm tra trùng email, băm mật khẩu và lưu người dùng mới.
 def register_user_service(db: Session, register_data: RegisterRequest) -> User:
     normalized_email = register_data.email.strip().lower()
 
-    # 1. Kiểm tra email đã tồn tại hay chưa
+    # 1. Kiểm tra độ mạnh mật khẩu (không cho tạo tài khoản với mật khẩu yếu)
+    strength_error = get_password_strength_error(register_data.password, is_new_password=False)
+    if strength_error:
+        raise BadRequestException(message=strength_error, errors=strength_error)
+
+    # 2. Kiểm tra email đã tồn tại hay chưa
     existing_user = get_user_by_email(db, email=normalized_email)
     if existing_user:
         msg = "Email này đã được sử dụng. Vui lòng chọn email khác."

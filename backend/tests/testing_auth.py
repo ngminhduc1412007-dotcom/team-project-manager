@@ -55,7 +55,7 @@ def test_register_success(client: TestClient) -> None:
     """Trường hợp 1: Đăng ký tài khoản hợp lệ trả về 201 và không lộ mật khẩu."""
     payload = {
         "email": "student1@example.com",
-        "password": "password123",
+        "password": "Password@123",
         "full_name": "Nguyen Van A",
         "role": "STUDENT",
     }
@@ -82,7 +82,7 @@ def test_register_duplicate_email(client: TestClient) -> None:
     """Trường hợp 2: Đăng ký trùng email trả về lỗi 400 với thông báo rõ ràng."""
     payload = {
         "email": "duplicate@example.com",
-        "password": "password123",
+        "password": "Password@123",
         "full_name": "Nguyen Van B",
         "role": "STUDENT",
     }
@@ -124,7 +124,7 @@ def test_login_success(client: TestClient) -> None:
     """Trường hợp 4: Đăng nhập đúng email và mật khẩu trả về 200 kèm bộ token."""
     register_payload = {
         "email": "login_ok@example.com",
-        "password": "secret123",
+        "password": "Secret@123",
         "full_name": "Tran Thi C",
         "role": "STUDENT",
     }
@@ -133,7 +133,7 @@ def test_login_success(client: TestClient) -> None:
 
     login_payload = {
         "email": "login_ok@example.com",
-        "password": "secret123",
+        "password": "Secret@123",
     }
     response = client.post("/api/auth/login", json=login_payload)
     assert response.status_code == 200
@@ -155,7 +155,7 @@ def test_login_wrong_password(client: TestClient) -> None:
     """Trường hợp 5: Đăng nhập sai mật khẩu trả về lỗi 401."""
     register_payload = {
         "email": "wrong_pass@example.com",
-        "password": "correct_password",
+        "password": "Correct@Password123",
         "full_name": "Le Van D",
         "role": "STUDENT",
     }
