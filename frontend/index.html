@@ -12,8 +12,19 @@
 
   <main class="container">
     <section class="card">
-      <h1>Student Project Management System</h1>
-      <p>Nền tảng quản lý đồ án và bài tập nhóm dành cho sinh viên CNTT PTIT.</p>
+      <div class="dashboard-heading">
+        <div>
+          <h1>Dashboard dự án</h1>
+          <p>Nắm nhanh tiến độ công việc và các hạn sắp tới.</p>
+        </div>
+        <label class="dashboard-project-picker" for="dashboard-project">
+          <span>Chọn dự án</span>
+          <select id="dashboard-project" disabled>
+            <option value="">Đang tải dự án...</option>
+          </select>
+        </label>
+        <button type="button" class="btn" id="dashboard-refresh" disabled>Cập nhật Dashboard</button>
+      </div>
       <p>Địa chỉ API Backend: <code id="api-url"></code> <span class="muted">(cấu hình trong <code>js/config.js</code>)</span></p>
       
       <div id="health-status" class="status status-loading">Đang kiểm tra kết nối Backend...</div>
@@ -24,12 +35,51 @@
       </div>
     </section>
 
-    <section class="card">
-      <h2>Các chức năng chính của hệ thống</h2>
-      <ul>
-        <li><a href="pages/projects.html"><strong>Dự án của tôi:</strong> Xem danh sách đồ án nhóm, theo dõi tiến độ %, tạo dự án mới</a></li>
-        <li><a href="pages/login.html"><strong>Đăng nhập / Đăng ký:</strong> Xác thực và tạo tài khoản thành viên nhóm</a></li>
-      </ul>
+    <p id="dashboard-message" class="status status-loading" role="status">Đang tải thống kê Dashboard...</p>
+
+    <section id="dashboard-content" hidden>
+      <div class="dashboard-stats">
+        <article class="dashboard-stat-card"><span>Tổng công việc</span><strong id="stat-total">0</strong></article>
+        <article class="dashboard-stat-card"><span>Cần làm</span><strong id="stat-todo">0</strong></article>
+        <article class="dashboard-stat-card"><span>Đang làm</span><strong id="stat-in-progress">0</strong></article>
+        <article class="dashboard-stat-card"><span>Hoàn thành</span><strong id="stat-done">0</strong></article>
+        <article class="dashboard-stat-card dashboard-stat-warning"><span>Sắp tới hạn</span><strong id="stat-due-soon">0</strong></article>
+      </div>
+
+      <div class="dashboard-charts">
+        <section class="card dashboard-chart-card">
+          <h2>Công việc theo trạng thái</h2>
+          <div class="dashboard-chart-wrap"><canvas id="status-chart" aria-label="Biểu đồ công việc theo trạng thái"></canvas></div>
+        </section>
+        <section class="card dashboard-chart-card">
+          <h2>Công việc theo thành viên</h2>
+          <div class="dashboard-chart-wrap"><canvas id="member-chart" aria-label="Biểu đồ công việc theo thành viên"></canvas></div>
+        </section>
+      </div>
+      <p id="dashboard-chart-error" class="dashboard-chart-error" hidden>Không tải được thư viện biểu đồ. Các số liệu và danh sách vẫn có thể xem bên dưới.</p>
+
+      <section class="card dashboard-due-card">
+        <div class="dashboard-section-heading">
+          <div>
+            <h2>Task sắp tới hạn</h2>
+            <p>Trong 7 ngày tới, chưa bao gồm Task hoàn thành hoặc đã hủy.</p>
+          </div>
+          <span id="stat-unassigned" class="dashboard-unassigned"></span>
+        </div>
+        <div class="dashboard-table-wrap">
+          <table class="dashboard-due-table">
+            <thead><tr><th>Công việc</th><th>Hạn hoàn thành</th><th>Trạng thái</th><th>Người thực hiện</th></tr></thead>
+            <tbody id="due-soon-list"></tbody>
+          </table>
+        </div>
+        <p id="due-soon-empty" class="dashboard-empty" hidden>Không có Task sắp tới hạn.</p>
+      </section>
+    </section>
+
+    <section id="dashboard-login-prompt" class="card dashboard-login-prompt" hidden>
+      <h2>Đăng nhập để xem Dashboard</h2>
+      <p>Dashboard chỉ hiển thị dữ liệu của các dự án bạn tham gia.</p>
+      <a href="pages/login.html" class="btn btn-primary">Đăng nhập</a>
     </section>
   </main>
 
@@ -41,6 +91,7 @@
   <script src="js/api.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/layout.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/pages/home.js"></script>
 </body>
 </html>

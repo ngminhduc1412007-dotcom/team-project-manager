@@ -1,5 +1,6 @@
 from typing import List, Optional, Tuple, Union
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import (
@@ -9,6 +10,7 @@ from app.core.exceptions import (
     UnauthorizedException,
 )
 from app.crud.project_members import get_user_project_role
+from app.models.project_members import ProjectMember
 from app.models.projects import Project
 from app.models.users import User
 from app.schemas.projects import ProjectCreate, ProjectStatus, ProjectUpdate
@@ -117,6 +119,7 @@ def get_projects(
     page: int = 1,
     page_size: int = 10,
     owner_id: Optional[int] = None,
+    member_id: Optional[int] = None,
     name: Optional[str] = None,
     search: Optional[str] = None,
     sort_by: str = "created_at",
@@ -140,6 +143,13 @@ def get_projects(
     )
     if owner_id is not None:
         query = query.filter(Project.owner_id == owner_id)
+    if member_id is not None:
+        project_ids = db.query(ProjectMember.project_id).filter(
+            ProjectMember.user_id == member_id
+        )
+        query = query.filter(
+            or_(Project.owner_id == member_id, Project.id.in_(project_ids))
+        )
 
     # Lọc tìm kiếm theo tên dự án (hỗ trợ cả param name lẫn search)
     search_keyword = (name or search)

@@ -123,7 +123,8 @@ def create_project_endpoint(
         "- `sort_by`: Trường sắp xếp (`id`, `name`, `created_at`, `updated_at`, `deadline`; mặc định `created_at`).\n"
         "- `sort_order`: Thứ tự sắp xếp (`asc` hoặc `desc`; mặc định `desc`).\n"
         "- `owner_id`: Lọc theo ID chủ dự án.\n"
-        "- `my=true`: Chỉ lấy dự án của người đang đăng nhập."
+        "- `my=true`: Chỉ lấy dự án do tôi sở hữu.\n"
+        "- `member_only=true`: Chỉ lấy dự án mà tôi là chủ sở hữu hoặc thành viên."
     ),
 )
 def list_projects_endpoint(
@@ -142,16 +143,21 @@ def list_projects_endpoint(
     ),
     owner_id: Optional[int] = Query(default=None, description="Lọc theo ID chủ dự án"),
     my: bool = Query(default=False, description="Chỉ lấy dự án của tôi"),
+    member_only: bool = Query(
+        default=False,
+        description="Chỉ lấy dự án mà người dùng hiện tại sở hữu hoặc tham gia",
+    ),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     # Nếu my=true thì override owner_id bằng id người dùng hiện tại
-    effective_owner_id = current_user.id if my else owner_id
+    effective_owner_id = current_user.id if my else (None if member_only else owner_id)
     items, total = get_projects(
         db=db,
         page=page,
         page_size=page_size,
         owner_id=effective_owner_id,
+        member_id=current_user.id if member_only else None,
         name=name,
         search=search,
         sort_by=sort_by,
