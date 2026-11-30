@@ -1,0 +1,38 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: sph_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: team_project_manager
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./backend/sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./backend/sql/task_reports.sql:/docker-entrypoint-initdb.d/02-reports.sql:ro
+      - mysql_data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+
+  web:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: sph_web
+    restart: unless-stopped
+    depends_on:
+      - mysql
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: team_project_manager
+      SECRET_KEY: student-project-hub-production-secret-key-32bytes!
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/uploads:/workspace/backend/uploads
+
+volumes:
+  mysql_data:

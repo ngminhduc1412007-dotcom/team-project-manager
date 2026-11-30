@@ -18,6 +18,7 @@ class TaskStatus(str, Enum):
     """Trạng thái công việc."""
     TODO        = "todo"         # Cần làm
     IN_PROGRESS = "in_progress"  # Đang làm
+    REVIEW      = "review"       # Chờ duyệt
     DONE        = "done"         # Hoàn thành
     CANCELLED   = "cancelled"    # Đã huỷ
 
@@ -34,6 +35,7 @@ class TaskPriority(str, Enum):
 TASK_STATUS_LABEL: dict[TaskStatus, str] = {
     TaskStatus.TODO:        "Cần làm",
     TaskStatus.IN_PROGRESS: "Đang làm",
+    TaskStatus.REVIEW:      "Chờ duyệt",
     TaskStatus.DONE:        "Hoàn thành",
     TaskStatus.CANCELLED:   "Đã huỷ",
 }

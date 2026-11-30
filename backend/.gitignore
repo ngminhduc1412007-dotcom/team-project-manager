@@ -15,6 +15,6 @@ env/
 # Ignore AGENT
 GEMINI.md
 
-# Tests
-tests/
+# File người dùng tải lên
+uploads/
 .pytest_cache/

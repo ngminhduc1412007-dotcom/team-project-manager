@@ -949,6 +949,12 @@ createForm.addEventListener("submit", async (e) => {
     return;
   }
 
+  if (startDate && deadline && deadline < startDate) {
+    showToast("Hạn chót (deadline) không được nhỏ hơn ngày bắt đầu!", "error");
+    if (endDateInput) endDateInput.focus();
+    return;
+  }
+
   const token = typeof auth !== "undefined" && auth.getToken ? auth.getToken() : null;
   if (!token) {
     showToast("Vui lòng đăng nhập trước khi tạo dự án mới!", "error");
@@ -1209,6 +1215,17 @@ if (deleteModal) {
     if (e.target === deleteModal) closeDeleteModal();
   });
 }
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (modal && modal.classList.contains("is-open")) {
+      closeModal();
+    }
+    if (deleteModal && deleteModal.classList.contains("is-open")) {
+      closeDeleteModal();
+    }
+  }
+});
 
 if (btnExecuteDelete) {
   btnExecuteDelete.addEventListener("click", executeDeleteProjects);

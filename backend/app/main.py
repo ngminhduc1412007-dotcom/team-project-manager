@@ -17,7 +17,7 @@ from app.core.config import settings
 from app.core.exception_handlers import register_exception_handlers
 from app.db.migrate import migrate_projects_table, migrate_users_table
 from app.db.session import Base, engine
-from app.routers import auth, health, projects, tasks, users
+from app.routers import auth, health, project_members, projects, tasks, users
 
 
 @asynccontextmanager
@@ -51,6 +51,7 @@ register_exception_handlers(app)
 app.include_router(health.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(projects.router, prefix="/api")
+app.include_router(project_members.router, prefix="/api")
 app.include_router(tasks.router, prefix="/api")
 app.include_router(users.router, prefix="/api")
 
