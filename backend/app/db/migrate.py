@@ -69,6 +69,35 @@ def migrate_projects_table():
         print(f"[DB Migration] Kiểm tra schema: {e}")
 
 
+def migrate_tasks_table():
+    """Đồng bộ ENUM status của bảng tasks để hỗ trợ trạng thái 'review' cho Kanban."""
+    try:
+        with engine.connect() as conn:
+            insp = inspect(conn)
+            if "tasks" not in insp.get_table_names():
+                return
+
+            dialect = conn.dialect.name
+            if dialect == "mysql":
+                row = conn.execute(
+                    text("SHOW COLUMNS FROM tasks LIKE 'status'")
+                ).mappings().first()
+                col_type = str(row["Type"]) if row and "Type" in row else ""
+                if "'review'" not in col_type:
+                    conn.execute(
+                        text(
+                            "ALTER TABLE tasks MODIFY COLUMN status "
+                            "ENUM('todo', 'in_progress', 'review', 'done', 'cancelled') "
+                            "NOT NULL DEFAULT 'todo';"
+                        )
+                    )
+                    conn.commit()
+                    print("[DB Migration] Đã bổ sung trạng thái 'review' vào cột tasks.status.")
+    except Exception as e:
+        print(f"[DB Migration] Kiểm tra schema tasks: {e}")
+
+
 if __name__ == "__main__":
     migrate_users_table()
     migrate_projects_table()
+    migrate_tasks_table()

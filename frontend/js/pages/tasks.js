@@ -551,7 +551,8 @@ function resolveAssigneeName(task) {
 function mapStatusToBackend(status) {
   const s = String(status || "").toUpperCase();
   if (s === "TODO") return "todo";
-  if (s === "IN_PROGRESS" || s === "REVIEW") return "in_progress";
+  if (s === "IN_PROGRESS") return "in_progress";
+  if (s === "REVIEW") return "review";
   if (s === "DONE") return "done";
   if (s === "CANCELLED") return "cancelled";
   return undefined;
@@ -863,7 +864,7 @@ async function moveTaskToStatus(taskId, targetStatus) {
   const backendStatusMap = {
     TODO: "todo",
     IN_PROGRESS: "in_progress",
-    REVIEW: "in_progress",
+    REVIEW: "review",
     DONE: "done"
   };
 
@@ -874,6 +875,13 @@ async function moveTaskToStatus(taskId, targetStatus) {
       });
     }
   } catch (e) {
+    if (e && e.status && e.status !== 0 && e.status !== 404) {
+      task.status = oldStatus;
+      saveStoredTasks(tasksList);
+      renderAllViews();
+      notifyResult((e.data && e.data.message) || e.message || "Không thể chuyển trạng thái Task.", "error");
+      return;
+    }
     // Fallback localStorage khi backend chưa bật
   }
 

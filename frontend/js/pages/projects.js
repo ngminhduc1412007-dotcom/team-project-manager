@@ -472,16 +472,18 @@ function renderProjectMembersStrip(p) {
 }
 
 function canUserChangeProjectStatus(p) {
+  const isAuthenticated = (typeof auth !== "undefined" && auth.isAuthenticated) ? auth.isAuthenticated() : false;
   const currentUser = (typeof auth !== "undefined" && auth.getUser) ? auth.getUser() : null;
-  if (!currentUser) return true;
+  if (!isAuthenticated || !currentUser) return true;
   const sysRole = String(currentUser.role || currentUser.system_role || "").toLowerCase();
   if (sysRole === "admin" || sysRole === "owner") return true;
-  if (Number(p.owner_id) === Number(currentUser.id)) return true;
-  return true;
+  if (p && currentUser.id != null && Number(p.owner_id) === Number(currentUser.id)) return true;
+  return false;
 }
 
 async function handleQuickStatusChange(projectId, newStatus) {
-  const target = localProjects.find((item) => Number(item.id) === Number(projectId));
+  const target = currentLoadedProjects.find((item) => Number(item.id) === Number(projectId))
+    || localProjects.find((item) => Number(item.id) === Number(projectId));
   if (target && !canUserChangeProjectStatus(target)) {
     showToast("Chỉ Owner và Admin mới có quyền đổi trạng thái dự án.", "error");
     loadProjects();
@@ -501,7 +503,12 @@ async function handleQuickStatusChange(projectId, newStatus) {
       });
     }
   } catch (e) {
-    // Fallback lưu localStorage khi backend chưa bật
+    if (e && e.status && e.status > 0) {
+      showToast((e.data && e.data.message) || e.message || "Không thể đổi trạng thái dự án.", "error");
+      await loadProjects();
+      return;
+    }
+    // Fallback lưu localStorage khi backend chưa bật (network error / status === 0)
   }
 
   localStorage.setItem("sph_project_status_" + projectId, newStatus);

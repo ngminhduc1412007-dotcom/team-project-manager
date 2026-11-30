@@ -63,7 +63,11 @@ const auth = {
   // 4. Đăng xuất: xóa token, user và chuyển về trang đăng nhập
   logout: function () {
     localStorage.removeItem("token");
+    localStorage.removeItem("refresh_token");
     localStorage.removeItem("user");
+    try {
+      sessionStorage.removeItem("sph_active_project_id");
+    } catch (e) {}
     const root = document.body.dataset.root || "./";
     window.location.href = root + "pages/login.html?logout=true";
   },

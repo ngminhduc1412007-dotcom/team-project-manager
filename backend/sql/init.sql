@@ -90,11 +90,12 @@ CREATE TABLE IF NOT EXISTS project_members (
 
 -- 6.1. Người dùng mẫu (Mật khẩu mặc định: 'password123')
 INSERT INTO users (id, email, hashed_password, full_name, role, is_active) VALUES
-(1, 'giangvien@example.com', '$2b$12$e86xHwY7e47xU8Kx7qGkEeG5P3qQz2C3x4y5z6a7b8c9d0e1f2g3h', 'TS. Nguyễn Văn Giảng', 'LECTURER', 1),
-(2, 'sinhvien1@example.com', '$2b$12$e86xHwY7e47xU8Kx7qGkEeG5P3qQz2C3x4y5z6a7b8c9d0e1f2g3h', 'Trần Thị Mai', 'STUDENT', 1),
-(3, 'sinhvien2@example.com', '$2b$12$e86xHwY7e47xU8Kx7qGkEeG5P3qQz2C3x4y5z6a7b8c9d0e1f2g3h', 'Lê Hoàng Nam', 'STUDENT', 1),
-(4, 'admin@example.com', '$2b$12$e86xHwY7e47xU8Kx7qGkEeG5P3qQz2C3x4y5z6a7b8c9d0e1f2g3h', 'Quản Trị Viên Hệ Thống', 'ADMIN', 1)
-ON DUPLICATE KEY UPDATE full_name = VALUES(full_name), role = VALUES(role);
+(1, 'giangvien@example.com', '$2b$12$T57gV5U1BHQK3ywwR62HH.hHyIPLshhaXrPoF0FCC6V1/jNPRgo9.', 'TS. Nguyễn Văn Giảng', 'LECTURER', 1),
+(2, 'sinhvien1@example.com', '$2b$12$T57gV5U1BHQK3ywwR62HH.hHyIPLshhaXrPoF0FCC6V1/jNPRgo9.', 'Trần Thị Mai', 'STUDENT', 1),
+(3, 'sinhvien2@example.com', '$2b$12$T57gV5U1BHQK3ywwR62HH.hHyIPLshhaXrPoF0FCC6V1/jNPRgo9.', 'Lê Hoàng Nam', 'STUDENT', 1),
+(4, 'admin@example.com', '$2b$12$T57gV5U1BHQK3ywwR62HH.hHyIPLshhaXrPoF0FCC6V1/jNPRgo9.', 'Quản Trị Viên Hệ Thống', 'ADMIN', 1),
+(5, 'truongnhom1@example.com', '$2b$12$T57gV5U1BHQK3ywwR62HH.hHyIPLshhaXrPoF0FCC6V1/jNPRgo9.', 'Lê Quang Huy', 'STUDENT', 1)
+ON DUPLICATE KEY UPDATE hashed_password = VALUES(hashed_password), full_name = VALUES(full_name), role = VALUES(role), is_active = VALUES(is_active);
 
 -- 6.2. Dự án mẫu
 INSERT INTO projects (id, name, description, start_date, deadline, status, owner_id) VALUES
@@ -111,6 +112,7 @@ INSERT INTO project_members (project_id, user_id, role) VALUES
 (1, 2, 'owner'),
 (1, 3, 'member'),
 (1, 1, 'admin'),
+(1, 5, 'member'),
 (2, 2, 'owner'),
 (2, 3, 'member'),
 (3, 3, 'owner'),
@@ -118,12 +120,13 @@ INSERT INTO project_members (project_id, user_id, role) VALUES
 ON DUPLICATE KEY UPDATE role = VALUES(role);
 
 -- 6.4. Công việc mẫu
-INSERT INTO tasks (title, description, due_date, priority, status, assignee_id, project_id) VALUES
-('Thiết kế cơ sở dữ liệu MySQL', 'Xác định các thực thể và quan hệ giữa users, projects, tasks.', '2026-09-15', 'high', 'done', 2, 1),
-('Xây dựng API xác thực JWT', 'Viết API đăng ký, đăng nhập và phân quyền bằng access token.', '2026-09-30', 'high', 'done', 3, 1),
-('Tích hợp giao diện Kanban Board', 'Phát triển giao diện kéo thả trạng thái công việc trên Frontend.', '2026-11-20', 'medium', 'in_progress', 2, 1),
-('Huấn luyện mô hình nhận diện khuôn mặt', 'Thu thập 500 ảnh mẫu và huấn luyện mô hình MobileNet.', '2026-10-25', 'urgent', 'in_progress', 3, 2)
-ON DUPLICATE KEY UPDATE title = VALUES(title), status = VALUES(status);
+INSERT INTO tasks (id, title, description, due_date, priority, status, assignee_id, project_id) VALUES
+(1, 'Thiết kế cơ sở dữ liệu MySQL', 'Xác định các thực thể và quan hệ giữa users, projects, tasks.', '2026-09-15', 'high', 'done', 2, 1),
+(2, 'Xây dựng API xác thực JWT', 'Viết API đăng ký, đăng nhập và phân quyền bằng access token.', '2026-09-30', 'high', 'done', 3, 1),
+(3, 'Tích hợp giao diện Kanban Board', 'Phát triển giao diện kéo thả trạng thái công việc trên Frontend.', '2026-11-20', 'medium', 'review', 5, 1),
+(4, 'Hoàn thiện bộ test và rà soát trước bảo vệ', 'Kiểm thử luồng đăng nhập, dự án, thành viên và Kanban.', '2026-11-27', 'high', 'todo', 2, 1),
+(5, 'Huấn luyện mô hình nhận diện khuôn mặt', 'Thu thập 500 ảnh mẫu và huấn luyện mô hình MobileNet.', '2026-10-25', 'urgent', 'in_progress', 3, 2)
+ON DUPLICATE KEY UPDATE title = VALUES(title), description = VALUES(description), due_date = VALUES(due_date), priority = VALUES(priority), status = VALUES(status), assignee_id = VALUES(assignee_id), project_id = VALUES(project_id);
 
 -- 7. Kiểm tra tốc độ truy vấn bằng EXPLAIN
 
