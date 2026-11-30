@@ -430,14 +430,25 @@
             </div>
 
             <div class="form-group">
+              <label for="profile-avatar-file">
+                <span>Tải ảnh đại diện từ máy tính (JPG, PNG, GIF, WEBP - tối đa 5MB)</span>
+              </label>
+              <input
+                type="file"
+                id="profile-avatar-file"
+                accept=".jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp"
+              >
+            </div>
+
+            <div class="form-group">
               <label for="profile-avatar-url">
-                <span>Đường dẫn ảnh đại diện (Avatar URL - tùy chọn)</span>
+                <span>Hoặc nhập đường dẫn ảnh đại diện (Avatar URL - tùy chọn)</span>
               </label>
               <input
                 type="url"
                 id="profile-avatar-url"
                 maxlength="500"
-                placeholder="https://example.com/avatar.png"
+                placeholder="https://example.com/avatar.png hoặc /uploads/avatars/..."
               >
               <div class="form-error" id="profile-avatar-error"></div>
             </div>

@@ -51,8 +51,8 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "*"
     BACKEND_CORS_ORIGINS: Optional[str] = None
 
-    # Auth / JWT
-    SECRET_KEY: str = "default-insecure-secret-key-change-me"
+    # Auth / JWT (tối thiểu 32 bytes chuẩn RFC 7518 cho HS256)
+    SECRET_KEY: str = "default-insecure-secret-key-change-me-32bytes!"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7

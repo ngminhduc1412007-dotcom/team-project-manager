@@ -117,8 +117,19 @@ def add_project_member_by_email(
     if not project:
         raise NotFoundException(message=f"Không tìm thấy dự án với id={project_id}.")
 
-    # 2. Phân quyền: chỉ chủ sở hữu dự án (owner) mới có quyền thêm thành viên
-    if project.owner_id != current_user_id:
+    # 2. Phân quyền: chỉ chủ sở hữu dự án (owner) hoặc Admin hệ thống mới có quyền thêm thành viên
+    caller = (
+        current_user_id
+        if isinstance(current_user_id, User)
+        else db.query(User).filter(User.id == current_user_id).first()
+    )
+    caller_id = caller.id if caller else current_user_id
+    is_system_admin = caller is not None and getattr(caller, "role", None) in (
+        UserRole.ADMIN,
+        "ADMIN",
+        "admin",
+    )
+    if project.owner_id != caller_id and not is_system_admin:
         raise ForbiddenException(message="Chỉ chủ dự án mới có quyền thêm thành viên.")
 
     # 3. Kiểm tra người dùng cần thêm có tồn tại trong hệ thống không
