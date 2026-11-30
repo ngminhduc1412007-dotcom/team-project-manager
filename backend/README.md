@@ -1,71 +1,190 @@
-# Hướng dẫn chạy Backend & Frontend - Student Project Hub
+# Hướng dẫn Cài đặt & Khởi chạy Backend — Student Project Hub
 
-Hệ thống bao gồm 2 phần:
-- **Backend:** FastAPI (Python), SQLAlchemy, PyMySQL, JWT Authentication.
-- **Frontend:** Vanilla HTML5, CSS3, JavaScript (Axios CDN).
+Tài liệu này hướng dẫn chi tiết từng bước để thiết lập môi trường, kết nối cơ sở dữ liệu MySQL, khởi chạy máy chủ **Backend (FastAPI)** và kiểm thử các API của hệ thống **Student Project Hub**.
 
 ---
 
-## 1. Khởi động Backend (FastAPI)
+## 1. Yêu cầu Môi trường
 
-### Bước 1: Mở Terminal tại thư mục `backend`
+Trước khi bắt đầu, hãy đảm bảo máy tính đã cài đặt:
+- **Python**: Phiên bản `3.9` trở lên (kiểm tra bằng lệnh `python --version`).
+- **MySQL Server**: Phiên bản `8.0` trở lên (có thể dùng MySQL Community Server hoặc MySQL Workbench).
+
+---
+
+## 2. Các bước Khởi chạy Backend (Từng bước)
+
+### Bước 1: Mở Terminal và di chuyển vào thư mục `backend`
+Từ thư mục gốc của dự án (`student-project-hub`):
 ```powershell
 cd backend
 ```
 
-### Bước 2: Tạo môi trường ảo và cài đặt thư viện
+### Bước 2: Tạo và kích hoạt môi trường ảo (`venv`)
+Môi trường ảo giúp cô lập các thư viện của dự án, không ảnh hưởng tới Python hệ thống.
+
+- **Trên Windows (PowerShell):**
+  ```powershell
+  python -m venv venv
+  .\venv\Scripts\Activate.ps1
+  ```
+  *(Lưu ý: Nếu PowerShell báo lỗi `running scripts is disabled on this system`, hãy chạy lệnh sau rồi kích hoạt lại:)*
+  ```powershell
+  Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+  ```
+
+- **Trên Windows (CMD):**
+  ```cmd
+  python -m venv venv
+  venv\Scripts\activate.bat
+  ```
+
+- **Trên macOS / Linux:**
+  ```bash
+  python3 -m venv venv
+  source venv/bin/activate
+  ```
+
+### Bước 3: Cài đặt các thư viện phụ thuộc
+Sau khi đã kích hoạt môi trường ảo (đầu dòng lệnh xuất hiện chữ `(venv)`):
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-### Bước 3: Cấu hình file `.env`
-Tạo file `.env` từ `.env.example`:
-```powershell
-copy .env.example .env
-```
-Mở file `.env` và cập nhật thông tin kết nối MySQL (User, Password, Tên Database):
+Danh sách các thư viện chính được cài đặt:
+| Thư viện | Phiên bản | Công dụng |
+| :--- | :--- | :--- |
+| `fastapi` | `0.115.5` | Web Framework xây dựng RESTful API và tự động sinh Swagger Docs |
+| `uvicorn[standard]` | `0.32.1` | ASGI Server để chạy ứng dụng FastAPI (hỗ trợ `--reload`) |
+| `SQLAlchemy` | `2.0.36` | ORM ánh xạ các bảng MySQL sang lớp Python |
+| `PyMySQL` + `cryptography` | `1.1.1` | Driver kết nối MySQL 8 (hỗ trợ chuẩn xác thực `caching_sha2_password`) |
+| `pydantic-settings` | `2.6.1` | Đọc và kiểm tra cấu hình từ file `.env` |
+| `bcrypt` + `PyJWT` | `>=4.0.0` | Mã hóa mật khẩu và cấp phát/xác thực JWT Token |
+| `python-multipart` | `>=0.0.9` | Hỗ trợ tải lên file ảnh đại diện (`multipart/form-data`) |
+
+### Bước 4: Khởi tạo Cơ sở dữ liệu MySQL
+1. Mở **MySQL Workbench** (hoặc công cụ quản trị MySQL bạn dùng) và kết nối vào MySQL Server cục bộ.
+2. Mở file `backend/sql/init.sql` và bấm **Execute (⚡)** để:
+   - Tự động tạo database `team_project_manager` (bảng mã `utf8mb4_unicode_ci` hỗ trợ tiếng Việt).
+   - Tạo 4 bảng: `users`, `projects`, `project_members`, `tasks` cùng các khóa ngoại và chỉ mục (`INDEX`).
+   - Nạp sẵn dữ liệu mẫu (4 tài khoản mẫu, 6 dự án mẫu, thành viên và công việc mẫu).
+3. *(Tùy chọn)* Mở và chạy tiếp file `backend/sql/task_reports.sql` để tạo 3 SQL Views phục vụ thống kê báo cáo:
+   - `vw_task_count_by_status`: Đếm số lượng công việc theo từng trạng thái.
+   - `vw_task_count_by_member`: Đếm số lượng công việc được giao cho từng người dùng.
+   - `vw_tasks_due_soon`: Danh sách công việc sắp đến hạn trong 7 ngày tới.
+
+### Bước 5: Cấu hình file biến môi trường `.env`
+Tại thư mục `backend`, tạo file `.env` từ file mẫu `.env.example`:
+- **Trên Windows (PowerShell / CMD):**
+  ```powershell
+  copy .env.example .env
+  ```
+- **Trên macOS / Linux:**
+  ```bash
+  cp .env.example .env
+  ```
+
+Mở file `backend/.env` và cập nhật lại thông tin MySQL của máy bạn (đặc biệt là `DB_PASSWORD`):
 ```env
+# Cấu hình ứng dụng
+APP_NAME="Team Project Manager API"
+APP_ENV="development"
+DEBUG=true
+
+# Cấu hình kết nối MySQL
 DB_HOST="127.0.0.1"
 DB_PORT=3306
 DB_USER="root"
-DB_PASSWORD="your_password"
+DB_PASSWORD="nhap_mat_khau_mysql_cua_ban"
 DB_NAME="team_project_manager"
+
+# Bảo mật JWT (tối thiểu 32 ký tự)
+SECRET_KEY="student-project-hub-secret-key-change-me-32bytes!"
+ALGORITHM="HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES=1440
 ```
 
-### Bước 4: Chạy server Backend
+> [!NOTE]
+> Khi khởi động, Backend sẽ tự động chạy `Base.metadata.create_all` và script `app/db/migrate.py` để bổ sung các cột hoặc index còn thiếu (`avatar_url`, `bio`, `start_date`, `status`...) mà không làm mất dữ liệu cũ.
+
+### Bước 6: Khởi chạy Server Backend
+Đứng tại thư mục `backend`, chạy lệnh:
 ```powershell
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
-- **Địa chỉ API:** `http://127.0.0.1:8000/api`
-- **Tài liệu Swagger UI:** `http://127.0.0.1:8000/docs`
+
+Khi khởi chạy thành công, Terminal sẽ hiển thị:
+```text
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+[DB] Đã kết nối cơ sở dữ liệu (127.0.0.1:3306/team_project_manager)
+INFO:     Application startup complete.
+```
 
 ---
 
-## 2. Khởi động Frontend
+## 3. Các địa chỉ Truy cập sau khi Khởi chạy
 
-1. Cấu hình địa chỉ API nằm tại `frontend/js/config.js` (mặc định đã trỏ tới `http://127.0.0.1:8000/api`).
-2. Mở file `frontend/index.html` bằng **Live Server** (VS Code) hoặc bất kỳ HTTP server tĩnh nào.
-3. Các trang chính:
-   - **Trang chủ:** `frontend/index.html` (kiểm tra kết nối API qua `/api/health`).
-   - **Đăng ký & Đăng nhập:** `frontend/pages/login.html` (gọi `/api/auth/login`, `/api/auth/register`, tự lưu JWT token).
-   - **Quản lý danh sách dự án:** `frontend/pages/projects.html` (gọi `/api/projects` hỗ trợ tìm kiếm, sắp xếp, phân trang và tạo dự án mới).
+Sau khi server chạy ở cổng `8000`, bạn có thể mở trình duyệt tại các địa chỉ sau:
 
-*Lưu ý: Nếu Backend chưa bật, Frontend sẽ tự động chuyển sang chế độ Demo để xem trước giao diện và chức năng.*
+| Dịch vụ | Địa chỉ URL | Mô tả |
+| :--- | :--- | :--- |
+| **Swagger UI (Test API)** | [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) | Giao diện trực quan để xem tài liệu và thử nghiệm trực tiếp mọi API |
+| **ReDoc** | [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc) | Tài liệu API dạng đọc chi tiết |
+| **Health Check API** | [http://127.0.0.1:8000/api/health](http://127.0.0.1:8000/api/health) | Kiểm tra trạng thái sống của Backend và kết nối Database |
+| **Giao diện Frontend** | [http://127.0.0.1:8000](http://127.0.0.1:8000) | Backend tự động phục vụ luôn thư mục `frontend/` tại đường dẫn gốc `/` |
+| **Thư mục Ảnh đại diện** | `http://127.0.0.1:8000/uploads/avatars/...` | Đường dẫn tĩnh phục vụ các file ảnh đại diện do người dùng tải lên |
 
-### Thống kê Dashboard theo dự án
+*(Ngoài ra, bạn vẫn có thể mở `frontend/index.html` bằng tiện ích **Live Server** trên VS Code; `frontend/js/config.js` đã được trỏ sẵn về `http://127.0.0.1:8000/api`).*
 
-`GET /api/projects/{project_id}/tasks/statistics` trả về tổng số Task, số lượng theo trạng thái, số lượng được giao cho từng thành viên (kể cả thành viên chưa có Task), số Task chưa phân công và danh sách Task sắp đến hạn. Task sắp đến hạn gồm hạn từ hôm nay đến hết 7 ngày tiếp theo, không gồm trạng thái `done` hoặc `cancelled`. Chỉ chủ dự án và thành viên dự án được xem; người khác nhận `403`.
+---
 
-## Báo cáo Task bằng MySQL Workbench 8.0
+## 4. Hướng dẫn Xác thực JWT trên Swagger UI (`/docs`)
 
-1. Kết nối Workbench tới cùng MySQL server và database mà backend dùng (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_NAME` trong `backend/.env`).
-2. Nếu database chưa có bảng và dữ liệu mẫu, chạy `backend/sql/init.sql` một lần. Không chạy lại nếu đã có dữ liệu, vì các Task mẫu có thể bị thêm trùng.
-3. Mở và chạy `backend/sql/task_reports.sql`. Script tạo ba view:
-   - `vw_task_count_by_status`
-   - `vw_task_count_by_member`
-   - `vw_tasks_due_soon`
-4. Các câu `SELECT` ở cuối script dùng để xem và đối chiếu kết quả mẫu.
+Hầu hết các API quản lý Dự án, Thành viên, Công việc và Hồ sơ đều yêu cầu đăng nhập:
 
-Các view được tạo trực tiếp trong `team_project_manager`, database mà backend cấu hình mặc định. Chúng sẵn sàng cho backend truy vấn; muốn hiển thị báo cáo trên giao diện thì cần thêm endpoint API gọi các view đó.
+1. Mở [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+2. Tìm tới nhóm **`Auth`** $\rightarrow$ Mở endpoint **`POST /api/auth/login`** $\rightarrow$ Bấm **Try it out**.
+3. Nhập một trong các tài khoản mẫu (đã nạp từ `init.sql`):
+   ```json
+   {
+     "email": "sinhvien1@example.com",
+     "password": "password123"
+   }
+   ```
+   *(Các tài khoản mẫu khác: `sinhvien2@example.com`, `giangvien@example.com`, `admin@example.com` — tất cả đều có mật khẩu là `password123`).*
+4. Bấm **Execute** và sao chép chuỗi `access_token` trong phần `data` trả về.
+5. Kéo lên đầu trang Swagger UI $\rightarrow$ Bấm nút **Authorize (🔓)** ở góc phải $\rightarrow$ Dán chuỗi `access_token` vào ô **Value** $\rightarrow$ Bấm **Authorize** $\rightarrow$ **Close**.
+6. Bây giờ bạn có thể gọi thử nghiệm toàn bộ các API có biểu tượng ổ khóa trên Swagger.
+
+---
+
+## 5. Thống kê Dashboard & Báo cáo Công việc
+
+- **API Thống kê Dashboard theo dự án**:
+  - Endpoint: `GET /api/projects/{project_id}/tasks/statistics`
+  - Trả về tổng số Task, số lượng theo từng trạng thái, số lượng công việc giao cho từng thành viên (bao gồm cả thành viên chưa có Task), số Task chưa phân công và danh sách Task sắp đến hạn trong 7 ngày tới (không tính các Task đã `done` hoặc `cancelled`).
+  - Phân quyền: Chỉ chủ dự án, thành viên thuộc dự án hoặc Admin hệ thống được phép xem (người ngoài nhận mã lỗi `403`).
+
+---
+
+## 6. Chạy Kiểm thử Tự động (`pytest`)
+
+Backend có sẵn bộ kiểm thử tự động trong thư mục `backend/tests/` (sử dụng SQLite In-Memory nên không làm ảnh hưởng dữ liệu MySQL của bạn).
+
+Đứng tại thư mục `backend` (đã kích hoạt `venv`), chạy lệnh:
+```powershell
+$env:PYTHONPATH="."; pytest tests/test_auth_validation.py tests/test_user_profile.py tests/test_change_password_api.py tests/test_project_validation.py tests/test_member_management.py tests/test_deps.py -v
+```
+
+---
+
+## 7. Xử lý các Lỗi thường gặp (Troubleshooting)
+
+1. **Lỗi `[DB] KHÔNG kết nối được cơ sở dữ liệu!`**:
+   - Kiểm tra xem dịch vụ MySQL80 đã bật chưa (mở `Services` trên Windows tìm `MySQL80` $\rightarrow$ `Start`).
+   - Kiểm tra lại `DB_USER`, `DB_PASSWORD`, `DB_PORT` trong file `backend/.env` đã khớp với MySQL của bạn chưa.
+   - Đảm bảo đã tạo database `team_project_manager` (bằng cách chạy `backend/sql/init.sql`).
+2. **Lỗi `ModuleNotFoundError: No module named 'app'`**:
+   - Đảm bảo bạn đang đứng đúng tại thư mục `backend` khi gõ lệnh `uvicorn app.main:app --reload`.
+3. **Lỗi `Address already in use` (Cổng 8000 đang bị chiếm)**:
+   - Tắt cửa sổ Terminal cũ đang chạy Uvicorn, hoặc đổi sang cổng khác bằng tham số `--port 8001`.
