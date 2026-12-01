@@ -167,14 +167,46 @@ function sanitizeRedirectTarget(rawTarget) {
 // ---------- 2.1. XỬ LÝ TRẠNG THÁI URL (LOGOUT / AUTH REQUIRED / AUTO REDIRECT) ----------
 (function handleInitialAuthState() {
   const urlParams = new URLSearchParams(window.location.search);
-  const isLogout = urlParams.get("logout") === "true";
+
+  // Tự động nạp lại bản mới nếu trình duyệt lỡ hiển thị bản login.html cũ từ cache
+  if (!document.querySelector(".auth-shell")) {
+    let alreadyReloaded = false;
+    try {
+      alreadyReloaded = sessionStorage.getItem("sph_login_reloaded") === "1";
+      if (!alreadyReloaded) {
+        if (urlParams.get("logout") === "true" || urlParams.has("_logout")) {
+          sessionStorage.setItem("sph_logout_toast", "1");
+        }
+        sessionStorage.setItem("sph_login_reloaded", "1");
+      }
+    } catch {}
+    if (!alreadyReloaded) {
+      window.location.replace(window.location.pathname + "?_v=" + Date.now());
+      return;
+    }
+  } else {
+    try {
+      sessionStorage.removeItem("sph_login_reloaded");
+    } catch {}
+  }
+
+  let hasLogoutFlag = false;
+  try {
+    hasLogoutFlag = sessionStorage.getItem("sph_logout_toast") === "1";
+  } catch {}
+
+  const isLogout =
+    urlParams.get("logout") === "true" || urlParams.has("_logout") || hasLogoutFlag;
   const reason = urlParams.get("reason");
   const redirectTarget = sanitizeRedirectTarget(urlParams.get("redirect"));
 
   if (isLogout) {
+    try {
+      sessionStorage.removeItem("sph_logout_toast");
+    } catch {}
     showToast("Đã đăng xuất thành công khỏi hệ thống!", "info");
     showInlineNotice("Bạn đã đăng xuất an toàn khỏi phiên làm việc.", "is-info");
-    // Xóa param ?logout=true khỏi URL để tránh báo lại khi người dùng F5
+    // Xóa param tạm khỏi URL để tránh báo lại khi người dùng F5
     const cleanUrl =
       window.location.pathname +
       (redirectTarget ? "?redirect=" + encodeURIComponent(redirectTarget) : "");
@@ -190,6 +222,11 @@ function sanitizeRedirectTarget(rawTarget) {
   } else if (typeof auth !== "undefined" && auth.isAuthenticated && auth.isAuthenticated()) {
     // Nếu người dùng đã đăng nhập từ trước và không phải vừa bấm đăng xuất -> chuyển thẳng vào trang dự án
     auth.redirectIfAuth();
+  } else if (urlParams.has("_v") || urlParams.has("_t")) {
+    const cleanUrl =
+      window.location.pathname +
+      (redirectTarget ? "?redirect=" + encodeURIComponent(redirectTarget) : "");
+    history.replaceState(null, null, cleanUrl);
   }
 })();
 

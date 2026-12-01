@@ -3,284 +3,7 @@
 // Hỗ trợ tìm kiếm theo tên, phân trang, sắp xếp và lọc dự án
 // ==========================================================
 
-// 1. Dữ liệu giả lập phong phú (18 Đồ án sinh viên PTIT với đầy đủ trường dữ liệu)
-const initialProjects = [
-  {
-    id: 1,
-    name: "Student Project Hub",
-    description: "Nền tảng quản lý tiến độ đồ án và bài tập nhóm dành cho sinh viên ngành CNTT PTIT.",
-    start_date: "2026-11-01",
-    deadline: "2026-11-30",
-    created_at: "2026-11-01T08:00:00Z",
-    updated_at: "2026-11-12T10:00:00Z",
-    status: "ACTIVE",
-    owner_id: 1,
-    owner: { id: 1, full_name: "Nguyễn Văn Đức", email: "truongnhom@ptit.edu.vn" },
-    total_tasks: 20,
-    done_tasks: 14,
-    members: 5
-  },
-  {
-    id: 2,
-    name: "Hệ Thống Đăng Ký Học Phần Trực Tuyến",
-    description: "Website cho phép sinh viên đăng ký môn học theo tín chỉ và tự động xếp thời khóa biểu.",
-    start_date: "2026-10-15",
-    deadline: "2026-12-15",
-    created_at: "2026-10-15T09:30:00Z",
-    updated_at: "2026-11-10T14:20:00Z",
-    status: "PLANNING",
-    owner_id: 2,
-    owner: { id: 2, full_name: "Trần Bảo Nam", email: "namtb@ptit.edu.vn" },
-    total_tasks: 12,
-    done_tasks: 3,
-    members: 4
-  },
-  {
-    id: 3,
-    name: "Ứng Dụng Đặt Đồ Ăn Nhanh Canteen PTIT",
-    description: "Hệ thống gọi món và thanh toán qua ví điện tử nội bộ cho căng tin cơ sở Hà Đông.",
-    start_date: "2026-09-01",
-    deadline: "2026-10-25",
-    created_at: "2026-09-01T07:15:00Z",
-    updated_at: "2026-10-25T16:00:00Z",
-    status: "COMPLETED",
-    owner_id: 1,
-    owner: { id: 1, full_name: "Nguyễn Văn Đức", email: "truongnhom@ptit.edu.vn" },
-    total_tasks: 16,
-    done_tasks: 16,
-    members: 3
-  },
-  {
-    id: 4,
-    name: "Website Thư Viện Điện Tử & Mượn Sách",
-    description: "Quản lý kho tài liệu, bạn đọc, tra cứu giáo trình học tập và đặt lịch mượn trả trực tuyến.",
-    start_date: "2026-10-01",
-    deadline: "2026-11-20",
-    created_at: "2026-10-01T10:00:00Z",
-    updated_at: "2026-11-05T11:45:00Z",
-    status: "ACTIVE",
-    owner_id: 3,
-    owner: { id: 3, full_name: "Lê Thu Hà", email: "halt@ptit.edu.vn" },
-    total_tasks: 15,
-    done_tasks: 9,
-    members: 4
-  },
-  {
-    id: 5,
-    name: "Ứng Dụng Điểm Danh Sinh Viên Bằng Nhận Diện Khuôn Mặt",
-    description: "Ứng dụng di động AI hỗ trợ giảng viên điểm danh lớp học tự động qua camera.",
-    start_date: "2026-10-10",
-    deadline: "2026-12-20",
-    created_at: "2026-10-10T13:00:00Z",
-    updated_at: "2026-11-11T09:10:00Z",
-    status: "ACTIVE",
-    owner_id: 1,
-    owner: { id: 1, full_name: "Nguyễn Văn Đức", email: "truongnhom@ptit.edu.vn" },
-    total_tasks: 25,
-    done_tasks: 18,
-    members: 5
-  },
-  {
-    id: 6,
-    name: "Cổng Thông Tin Tuyển Dụng Thực Tập Sinh IT PTIT",
-    description: "Cầu nối giữa doanh nghiệp công nghệ và sinh viên tìm kiếm cơ hội thực tập, việc làm.",
-    start_date: "2026-09-15",
-    deadline: "2026-11-28",
-    created_at: "2026-09-15T08:45:00Z",
-    updated_at: "2026-10-30T17:30:00Z",
-    status: "PLANNING",
-    owner_id: 4,
-    owner: { id: 4, full_name: "Vũ Đình Trọng", email: "trongvd@ptit.edu.vn" },
-    total_tasks: 18,
-    done_tasks: 5,
-    members: 4
-  },
-  {
-    id: 7,
-    name: "Nền Tảng Thi Thử Lập Trình & Chấm Điểm Tự Động",
-    description: "Hệ thống Online Judge phục vụ học phần Cấu trúc dữ liệu và giải thuật.",
-    start_date: "2026-08-20",
-    deadline: "2026-10-30",
-    created_at: "2026-08-20T14:20:00Z",
-    updated_at: "2026-10-30T18:00:00Z",
-    status: "COMPLETED",
-    owner_id: 2,
-    owner: { id: 2, full_name: "Trần Bảo Nam", email: "namtb@ptit.edu.vn" },
-    total_tasks: 30,
-    done_tasks: 30,
-    members: 5
-  },
-  {
-    id: 8,
-    name: "Hệ Thống Quản Lý Ký Túc Xá Sinh Viên PTIT",
-    description: "Website đăng ký phòng, quản lý tiền điện nước và phản ánh cơ sở vật chất nội trú.",
-    start_date: "2026-10-20",
-    deadline: "2026-12-05",
-    created_at: "2026-10-20T11:00:00Z",
-    updated_at: "2026-11-08T15:00:00Z",
-    status: "ACTIVE",
-    owner_id: 1,
-    owner: { id: 1, full_name: "Nguyễn Văn Đức", email: "truongnhom@ptit.edu.vn" },
-    total_tasks: 14,
-    done_tasks: 8,
-    members: 3
-  },
-  {
-    id: 9,
-    name: "Ứng Dụng Bản Đồ Số & Chỉ Đường Khuôn Viên Học Viện",
-    description: "Bản đồ tương tác 3D tìm phòng học, hội trường và các phòng ban trong cơ sở đào tạo.",
-    start_date: "2026-11-05",
-    deadline: "2026-12-30",
-    created_at: "2026-11-05T08:30:00Z",
-    updated_at: "2026-11-12T16:40:00Z",
-    status: "PLANNING",
-    owner_id: 5,
-    owner: { id: 5, full_name: "Hoàng Minh Quân", email: "quanhm@ptit.edu.vn" },
-    total_tasks: 22,
-    done_tasks: 4,
-    members: 4
-  },
-  {
-    id: 10,
-    name: "Website Đánh Giá Giảng Viên & Khảo Sát Môn Học",
-    description: "Hệ thống lấy ý kiến phản hồi chất lượng đào tạo ẩn danh của sinh viên từng học kỳ.",
-    start_date: "2026-08-01",
-    deadline: "2026-09-30",
-    created_at: "2026-08-01T10:10:00Z",
-    updated_at: "2026-09-30T17:00:00Z",
-    status: "COMPLETED",
-    owner_id: 3,
-    owner: { id: 3, full_name: "Lê Thu Hà", email: "halt@ptit.edu.vn" },
-    total_tasks: 10,
-    done_tasks: 10,
-    members: 3
-  },
-  {
-    id: 11,
-    name: "Mạng Xã Hội Chia Sẻ Tài Liệu & Góc Học Tập Sinh Viên",
-    description: "Diễn đàn trao đổi kiến thức lập trình, bài giảng và đề thi trắc nghiệm các khóa trước.",
-    start_date: "2026-10-25",
-    deadline: "2026-12-10",
-    created_at: "2026-10-25T16:00:00Z",
-    updated_at: "2026-11-13T09:30:00Z",
-    status: "ACTIVE",
-    owner_id: 1,
-    owner: { id: 1, full_name: "Nguyễn Văn Đức", email: "truongnhom@ptit.edu.vn" },
-    total_tasks: 19,
-    done_tasks: 12,
-    members: 4
-  },
-  {
-    id: 12,
-    name: "Hệ Thống Bầu Cử Trực Tuyến BCH Đoàn Thanh Niên",
-    description: "Ứng dụng bỏ phiếu đại hội đoàn khoa bảo mật bằng mã xác thực OTP sinh viên.",
-    start_date: "2026-09-10",
-    deadline: "2026-11-01",
-    created_at: "2026-09-10T12:00:00Z",
-    updated_at: "2026-11-01T18:00:00Z",
-    status: "COMPLETED",
-    owner_id: 4,
-    owner: { id: 4, full_name: "Vũ Đình Trọng", email: "trongvd@ptit.edu.vn" },
-    total_tasks: 15,
-    done_tasks: 15,
-    members: 3
-  },
-  {
-    id: 13,
-    name: "Ứng Dụng Quản Lý Chi Tiêu Cá Nhân Cho Sinh Viên",
-    description: "Sổ thu chi thông minh, cảnh báo hạn mức ngân sách và thống kê biểu đồ theo tuần.",
-    start_date: "2026-11-02",
-    deadline: "2026-12-25",
-    created_at: "2026-11-02T15:20:00Z",
-    updated_at: "2026-11-10T11:00:00Z",
-    status: "PLANNING",
-    owner_id: 2,
-    owner: { id: 2, full_name: "Trần Bảo Nam", email: "namtb@ptit.edu.vn" },
-    total_tasks: 11,
-    done_tasks: 2,
-    members: 2
-  },
-  {
-    id: 14,
-    name: "Website Tìm Trọ & Ở Ghép Gần Cơ Sở Học Viện",
-    description: "Nền tảng xác thực phòng trọ giá rẻ, hỗ trợ tân sinh viên tìm kiếm phòng trọ an toàn.",
-    start_date: "2026-10-12",
-    deadline: "2026-11-22",
-    created_at: "2026-10-12T09:00:00Z",
-    updated_at: "2026-11-04T14:15:00Z",
-    status: "ACTIVE",
-    owner_id: 1,
-    owner: { id: 1, full_name: "Nguyễn Văn Đức", email: "truongnhom@ptit.edu.vn" },
-    total_tasks: 17,
-    done_tasks: 10,
-    members: 4
-  },
-  {
-    id: 15,
-    name: "Hệ Thống Giám Sát Thiết Bị Phòng Thực Hành Mạng",
-    description: "Theo dõi tình trạng hoạt động của router, switch và máy tính trong lab mạng Cisco.",
-    start_date: "2026-09-28",
-    deadline: "2026-11-18",
-    created_at: "2026-09-28T10:40:00Z",
-    updated_at: "2026-10-29T16:20:00Z",
-    status: "ACTIVE",
-    owner_id: 5,
-    owner: { id: 5, full_name: "Hoàng Minh Quân", email: "quanhm@ptit.edu.vn" },
-    total_tasks: 14,
-    done_tasks: 9,
-    members: 3
-  },
-  {
-    id: 16,
-    name: "Website Đặt Sân Bóng Đá & CLB Thể Thao Học Viện",
-    description: "Lịch đặt sân thể thao nội bộ, tìm đối giao hữu và quản lý giải đấu sinh viên PTIT.",
-    start_date: "2026-08-15",
-    deadline: "2026-10-10",
-    created_at: "2026-08-15T08:00:00Z",
-    updated_at: "2026-10-10T17:45:00Z",
-    status: "COMPLETED",
-    owner_id: 3,
-    owner: { id: 3, full_name: "Lê Thu Hà", email: "halt@ptit.edu.vn" },
-    total_tasks: 12,
-    done_tasks: 12,
-    members: 3
-  },
-  {
-    id: 17,
-    name: "Nền Tảng Luyện Tiếng Anh Chuyên Ngành CNTT",
-    description: "Học từ vựng thuật ngữ công nghệ, luyện nghe video kỹ thuật và giải đề TOEIC online.",
-    start_date: "2026-11-08",
-    deadline: "2027-01-10",
-    created_at: "2026-11-08T11:15:00Z",
-    updated_at: "2026-11-12T13:00:00Z",
-    status: "PLANNING",
-    owner_id: 1,
-    owner: { id: 1, full_name: "Nguyễn Văn Đức", email: "truongnhom@ptit.edu.vn" },
-    total_tasks: 20,
-    done_tasks: 3,
-    members: 5
-  },
-  {
-    id: 18,
-    name: "Hệ Thống Quản Lý Đề Tài NCKH Sinh Viên PTIT",
-    description: "Theo dõi tiến độ nộp thuyết minh, phản biện và nghiệm thu các đề tài nghiên cứu khoa học.",
-    start_date: "2026-10-05",
-    deadline: "2026-12-01",
-    created_at: "2026-10-05T09:20:00Z",
-    updated_at: "2026-11-07T15:10:00Z",
-    status: "ACTIVE",
-    owner_id: 2,
-    owner: { id: 2, full_name: "Trần Bảo Nam", email: "namtb@ptit.edu.vn" },
-    total_tasks: 18,
-    done_tasks: 11,
-    members: 4
-  }
-];
-
-// Bản sao lưu cục bộ để hỗ trợ tạo mới dự án
-let localProjects = [...initialProjects];
-
-// 2. Trạng thái truy vấn (Query State) theo đúng đặc tả yêu cầu
+// 1. Trạng thái truy vấn (Query State) theo đúng đặc tả yêu cầu
 const queryState = {
   search: "",              // name / search: Tìm kiếm theo tên dự án (chứa chuỗi, không phân biệt hoa thường)
   page: 1,                 // page: Trang hiện tại (>= 1, mặc định 1)
@@ -368,14 +91,6 @@ function getEffectiveMemberCount(p) {
 
 const MEMBER_AVATAR_COLORS = ["#163b65", "#2563eb", "#0891b2", "#059669", "#7c3aed", "#d97706"];
 
-const DEMO_TEAM_POOL = [
-  { id: 101, full_name: "Lê Quang Huy", email: "huy.lq@ptit.edu.vn", role: "member" },
-  { id: 102, full_name: "Nguyễn Minh Đức", email: "duc.nm@ptit.edu.vn", role: "member" },
-  { id: 103, full_name: "Lưu Đức Anh", email: "anh.ld@ptit.edu.vn", role: "member" },
-  { id: 104, full_name: "Trần Nhật Long", email: "long.tn@ptit.edu.vn", role: "member" },
-  { id: 105, full_name: "Hoàng Đức Duy Anh", email: "duyanh.hd@ptit.edu.vn", role: "member" },
-];
-
 function getMemberInitials(name) {
   const parts = String(name || "SV").trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "SV";
@@ -459,9 +174,7 @@ function canUserChangeProjectStatus(p) {
 }
 
 async function handleQuickStatusChange(projectId, newStatus) {
-  const target =
-    currentLoadedProjects.find((item) => Number(item.id) === Number(projectId)) ||
-    localProjects.find((item) => Number(item.id) === Number(projectId));
+  const target = currentLoadedProjects.find((item) => Number(item.id) === Number(projectId));
   if (target && !canUserChangeProjectStatus(target)) {
     showToast("Chỉ Chủ dự án hoặc Admin hệ thống mới có quyền đổi trạng thái dự án.", "error");
     loadProjects();
@@ -497,88 +210,7 @@ async function handleQuickStatusChange(projectId, newStatus) {
   loadProjects();
 }
 
-// 4. Mock Engine: Xử lý tìm kiếm, lọc, sắp xếp và phân trang chuẩn đặc tả khi backend chưa chạy
-function runMockEngine(params) {
-  const currentUser = (typeof auth !== "undefined" && auth.getUser) ? auth.getUser() : null;
-  const currentUserId = currentUser ? (currentUser.id || 1) : 1;
-
-  // 4.1. Lọc dữ liệu
-  let filtered = localProjects.filter((p) => {
-    // name / search: Tìm kiếm theo tên dự án (chứa chuỗi, không phân biệt hoa thường)
-    const kw = (params.search || params.name || "").trim().toLowerCase();
-    const matchSearch = !kw ||
-      p.name.toLowerCase().includes(kw) ||
-      (p.description && p.description.toLowerCase().includes(kw));
-
-    // my=true: Chỉ lấy dự án của người đang đăng nhập
-    const matchMy = !params.my || (p.owner_id === currentUserId);
-
-    // owner_id: Lọc theo ID chủ dự án
-    const matchOwner = !params.owner_id || (p.owner_id === Number(params.owner_id));
-
-    // status: Lọc trạng thái (tương thích cả ACTIVE lẫn in_progress)
-    const pStatus = String(p.status || "").toLowerCase();
-    const filterStatus = String(params.status || "ALL").toLowerCase();
-    const matchStatus =
-      !params.status ||
-      filterStatus === "all" ||
-      pStatus === filterStatus ||
-      ((filterStatus === "in_progress" || filterStatus === "active") && (pStatus === "active" || pStatus === "in_progress"));
-
-    return matchSearch && matchMy && matchOwner && matchStatus;
-  });
-
-  // 4.2. Sắp xếp (sort_by: id, name, created_at, updated_at, deadline) & (sort_order: asc, desc)
-  const sortBy = params.sort_by || "created_at";
-  const isAsc = (params.sort_order || "desc").toLowerCase() === "asc";
-
-  filtered.sort((a, b) => {
-    let comparison = 0;
-    if (sortBy === "id") {
-      comparison = a.id - b.id;
-    } else if (sortBy === "name") {
-      comparison = a.name.localeCompare(b.name, "vi");
-    } else if (sortBy === "deadline") {
-      const dA = new Date(a.deadline || a.end_date || 0).getTime();
-      const dB = new Date(b.deadline || b.end_date || 0).getTime();
-      comparison = dA - dB;
-    } else if (sortBy === "updated_at") {
-      const dA = new Date(a.updated_at || a.created_at || 0).getTime();
-      const dB = new Date(b.updated_at || b.created_at || 0).getTime();
-      comparison = dA - dB;
-    } else {
-      // Mặc định: created_at
-      const dA = new Date(a.created_at || 0).getTime();
-      const dB = new Date(b.created_at || 0).getTime();
-      comparison = dA - dB;
-    }
-    return isAsc ? comparison : -comparison;
-  });
-
-  // 4.3. Phân trang (page >= 1, page_size 1-100)
-  const totalRecords = filtered.length;
-  const pageSize = Math.max(1, Math.min(100, Number(params.page_size) || 10));
-  const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize));
-  const currentPage = Math.max(1, Math.min(Number(params.page) || 1, totalPages));
-
-  const startIndex = (currentPage - 1) * pageSize;
-  const endIndex = Math.min(startIndex + pageSize, totalRecords);
-  const items = filtered.slice(startIndex, endIndex);
-
-  return {
-    items,
-    meta: {
-      page: currentPage,
-      page_size: pageSize,
-      total_records: totalRecords,
-      total_pages: totalPages,
-      has_prev: currentPage > 1,
-      has_next: currentPage < totalPages
-    }
-  };
-}
-
-// 5. Tải danh sách dự án (Gọi API backend hoặc fallback Mock Engine)
+// 4. Tải danh sách dự án từ API backend
 async function loadProjects() {
   let statusParam = undefined;
   if (queryState.status && queryState.status !== "ALL") {
@@ -599,14 +231,13 @@ async function loadProjects() {
   };
 
   try {
-    if (typeof api !== "undefined" && api.get) {
-      const res = await api.get("/projects", params);
-      if (res && res.data && Array.isArray(res.data.items) && res.data.meta) {
-        renderProjectList(res.data.items);
-        renderPagination(res.data.meta);
-        return;
-      }
+    const res = await api.get("/projects", params);
+    if (res && res.data && Array.isArray(res.data.items) && res.data.meta) {
+      renderProjectList(res.data.items);
+      renderPagination(res.data.meta);
+      return;
     }
+    renderProjectList([]);
   } catch (err) {
     // Nếu backend trả về 404: Nếu đang ở trang > 1 (ví dụ vừa xóa mục cuối của trang 2), lùi về trang trước
     if (err && err.status === 404) {
@@ -617,7 +248,7 @@ async function loadProjects() {
       renderProjectList([]);
       return;
     }
-    // Nếu backend trả về 401: không rơi sang dữ liệu giả
+    // Nếu backend trả về 401: yêu cầu đăng nhập lại
     if (err && err.status === 401) {
       grid.innerHTML = "";
       emptyState.style.display = "block";
@@ -626,12 +257,13 @@ async function loadProjects() {
       emptyDesc.innerHTML = 'Vui lòng <a href="login.html" style="color: var(--color-primary); font-weight: bold; text-decoration: underline;">đăng nhập lại</a> để xem danh sách dự án của bạn.';
       return;
     }
-  }
 
-  // Chạy Mock Engine nếu backend chưa kết nối hoặc chưa có dữ liệu
-  const result = runMockEngine(params);
-  renderProjectList(result.items);
-  renderPagination(result.meta);
+    grid.innerHTML = "";
+    emptyState.style.display = "block";
+    paginationWrapper.style.display = "none";
+    emptyTitle.textContent = "Không thể tải danh sách dự án";
+    emptyDesc.textContent = (err && err.message) || "Không thể kết nối đến máy chủ Backend.";
+  }
 }
 
 // 6. Render danh sách thẻ dự án
@@ -954,7 +586,6 @@ createForm.addEventListener("submit", async (e) => {
   }
 
   try {
-    let createdFromApi = false;
     const payload = {
       name: name,
       description: desc || null,
@@ -963,39 +594,7 @@ createForm.addEventListener("submit", async (e) => {
       status: statusVal,
     };
 
-    if (typeof api !== "undefined" && api.post) {
-      try {
-        await api.post("/projects", payload);
-        createdFromApi = true;
-      } catch (apiErr) {
-        if (apiErr.status && apiErr.status > 0) {
-          throw apiErr;
-        }
-        console.warn("Backend API không khả dụng, lưu dự án vào bộ nhớ demo.");
-      }
-    }
-
-    if (!createdFromApi) {
-      const nowIso = new Date().toISOString();
-      const currentUser = typeof auth !== "undefined" && auth.getUser ? auth.getUser() : null;
-      const newProject = {
-        id: Date.now(),
-        name,
-        description: desc,
-        start_date: startDate || nowIso.slice(0, 10),
-        deadline: deadline || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-        end_date: deadline,
-        created_at: nowIso,
-        updated_at: nowIso,
-        status: statusVal,
-        owner_id: currentUser ? currentUser.id || 1 : 1,
-        owner: currentUser || { id: 1, full_name: "Nguyễn Văn Đức", email: "truongnhom@ptit.edu.vn" },
-        total_tasks: 0,
-        done_tasks: 0,
-        members: 1,
-      };
-      localProjects.unshift(newProject);
-    }
+    await api.post("/projects", payload);
 
     closeModal();
     showToast("Tạo dự án mới thành công!", "success");
@@ -1085,7 +684,7 @@ function openBatchDeleteModal() {
   }
   const selectedList = [];
   for (const id of selectedProjectIds) {
-    const p = currentLoadedProjects.find(item => item.id === id) || localProjects.find(item => item.id === id);
+    const p = currentLoadedProjects.find(item => item.id === id);
     if (p) selectedList.push(p);
   }
   if (deleteModalQuestion) {
@@ -1116,28 +715,14 @@ async function executeDeleteProjects() {
   const idsToDelete = Array.from(selectedProjectIds);
 
   for (const id of idsToDelete) {
-    let deletedViaApi = false;
-    if (typeof api !== "undefined" && api.delete) {
-      try {
-        await api.delete('/projects/' + id);
-        deletedViaApi = true;
-      } catch (err) {
-        console.warn('Lỗi khi gọi API xóa dự án #' + id + ':', err);
-        if (err.status && err.status === 404) {
-          deletedViaApi = true;
-        } else if (err.status && err.status > 0) {
-          errorCount++;
-          continue;
-        }
-      }
+    try {
+      await api.delete('/projects/' + id);
+      selectedProjectIds.delete(id);
+      successCount++;
+    } catch (err) {
+      console.warn('Lỗi khi gọi API xóa dự án #' + id + ':', err);
+      errorCount++;
     }
-
-    const idx = localProjects.findIndex(p => p.id === id);
-    if (idx !== -1) {
-      localProjects.splice(idx, 1);
-    }
-    selectedProjectIds.delete(id);
-    successCount++;
   }
 
   if (btnExecuteDelete) {

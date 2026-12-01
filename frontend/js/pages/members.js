@@ -1,66 +1,3 @@
-const initialMembers = [
-  {
-    id: 1,
-    project_id: 1,
-    user_id: 1,
-    role: "owner",
-    joined_at: "2026-09-01T08:00:00Z",
-    user: {
-      id: 1,
-      full_name: "Lê Quang Huy",
-      email: "huy.lq@ptit.edu.vn"
-    }
-  },
-  {
-    id: 2,
-    project_id: 1,
-    user_id: 2,
-    role: "member",
-    joined_at: "2026-09-02T09:00:00Z",
-    user: {
-      id: 2,
-      full_name: "Nguyễn Minh Đức",
-      email: "duc.nm@ptit.edu.vn"
-    }
-  },
-  {
-    id: 3,
-    project_id: 1,
-    user_id: 3,
-    role: "member",
-    joined_at: "2026-09-02T10:30:00Z",
-    user: {
-      id: 3,
-      full_name: "Lưu Đức Anh",
-      email: "anh.ld@ptit.edu.vn"
-    }
-  },
-  {
-    id: 4,
-    project_id: 1,
-    user_id: 4,
-    role: "member",
-    joined_at: "2026-09-03T08:15:00Z",
-    user: {
-      id: 4,
-      full_name: "Trần Nhật Long",
-      email: "long.tn@ptit.edu.vn"
-    }
-  },
-  {
-    id: 5,
-    project_id: 1,
-    user_id: 5,
-    role: "member",
-    joined_at: "2026-09-03T14:00:00Z",
-    user: {
-      id: 5,
-      full_name: "Hoàng Đức Duy Anh",
-      email: "duyanh.hd@ptit.edu.vn"
-    }
-  }
-];
-
 const urlParams = new URLSearchParams(window.location.search);
 function parsePositiveProjectId(raw) {
   if (raw === null || raw === undefined || String(raw).trim() === "") return null;
@@ -344,35 +281,14 @@ function getCurrentUserRoleContext() {
     };
   }
 
-  // Chế độ xem thử cục bộ (khi chưa đăng nhập tài khoản Backend)
-  const demoProfiles = {
-    OWNER: {
-      name: "Lê Quang Huy",
-      email: "huy.lq@ptit.edu.vn",
-      userId: 1,
-      role: "OWNER",
-      canManage: true,
-      isDemo: true
-    },
-    MEMBER: {
-      name: "Nguyễn Minh Đức",
-      email: "duc.nm@ptit.edu.vn",
-      userId: 2,
-      role: "MEMBER",
-      canManage: false,
-      isDemo: true
-    },
-    VIEWER: {
-      name: "Người xem dự án",
-      email: "viewer@ptit.edu.vn",
-      userId: null,
-      role: "VIEWER",
-      canManage: false,
-      isDemo: true
-    }
+  return {
+    name: "Chưa đăng nhập",
+    email: "",
+    userId: null,
+    role: "VIEWER",
+    canManage: false,
+    isDemo: false
   };
-
-  return demoProfiles[demoRoleOverride] || demoProfiles.OWNER;
 }
 
 // Kiểm tra người dùng hiện tại có quyền quản lý (OWNER / ADMIN) không
@@ -838,19 +754,6 @@ function validateEmail(email) {
   return "";
 }
 
-const fallbackUserDirectory = [
-  { id: 1, full_name: "Lê Quang Huy", email: "huy.lq@ptit.edu.vn", role: "STUDENT" },
-  { id: 2, full_name: "Nguyễn Minh Đức", email: "duc.nm@ptit.edu.vn", role: "STUDENT" },
-  { id: 3, full_name: "Lưu Đức Anh", email: "anh.ld@ptit.edu.vn", role: "STUDENT" },
-  { id: 4, full_name: "Trần Nhật Long", email: "long.tn@ptit.edu.vn", role: "STUDENT" },
-  { id: 5, full_name: "Hoàng Đức Duy Anh", email: "duyanh.hd@ptit.edu.vn", role: "STUDENT" },
-  { id: 6, full_name: "Phạm Quỳnh Chi", email: "chi.pq@ptit.edu.vn", role: "STUDENT" },
-  { id: 7, full_name: "Đặng Quốc Duy", email: "duy.dq@ptit.edu.vn", role: "STUDENT" },
-  { id: 8, full_name: "Trần Thị Minh Tâm", email: "tam.ttm@ptit.edu.vn", role: "STUDENT" },
-  { id: 9, full_name: "Vũ Đình Trọng", email: "trong.vd@ptit.edu.vn", role: "STUDENT" },
-  { id: 10, full_name: "TS. Vũ Hoàng Anh", email: "giangvien.hd@ptit.edu.vn", role: "LECTURER" }
-];
-
 const SUGGESTION_COLORS = [
   "#1d4ed8",
   "#0f766e",
@@ -1012,8 +915,7 @@ async function fetchUserSuggestions(keyword) {
 
   renderSuggestions([], kw, true);
 
-  let apiUsers = null;
-  let networkFailed = false;
+  let apiUsers = [];
   if (typeof api !== "undefined" && api.get) {
     try {
       const res = await api.get("/users/search", { q: kw, limit: 8 });
@@ -1022,34 +924,12 @@ async function fetchUserSuggestions(keyword) {
         apiUsers = raw;
       }
     } catch (err) {
-      if (!err || err.status === 0) {
-        networkFailed = true;
-      } else {
-        apiUsers = [];
-      }
+      apiUsers = [];
     }
-  } else {
-    networkFailed = true;
   }
 
   if (seq !== latestSearchSeq) return;
-
-  if (Array.isArray(apiUsers)) {
-    renderSuggestions(apiUsers, kw, false);
-    return;
-  }
-
-  if (networkFailed) {
-    const lowerKw = kw.toLowerCase();
-    const localMatches = kw
-      ? fallbackUserDirectory.filter(
-          (u) =>
-            u.email.toLowerCase().includes(lowerKw) ||
-            u.full_name.toLowerCase().includes(lowerKw)
-        )
-      : fallbackUserDirectory.slice(0, 6);
-    renderSuggestions(localMatches, kw, false);
-  }
+  renderSuggestions(apiUsers, kw, false);
 }
 
 if (btnClearSelectedUser) {
@@ -1162,51 +1042,14 @@ if (addMemberForm) {
     }
 
     try {
-      let createdMember = null;
       const apiRolePayload = selectedRole;
-
-      if (typeof api !== "undefined" && api.post) {
-        try {
-          const res = await api.post("/projects/" + currentProjectId + "/members", {
-            email,
-            role: apiRolePayload
-          });
-          createdMember = res?.data || res;
-        } catch (apiErr) {
-          if (apiErr && apiErr.status && apiErr.status !== 0) {
-            const msg = apiErr.data?.message || apiErr.message || "Không thể thêm thành viên.";
-            throw new Error(msg);
-          }
-        }
-      }
-
+      const res = await api.post("/projects/" + currentProjectId + "/members", {
+        email,
+        role: apiRolePayload
+      });
+      const createdMember = res?.data || res;
       if (!createdMember || !createdMember.id) {
-        const matchedSuggested =
-          selectedSuggestedUser && selectedSuggestedUser.email.toLowerCase() === email
-            ? selectedSuggestedUser
-            : fallbackUserDirectory.find((u) => u.email.toLowerCase() === email);
-
-        const displayName = matchedSuggested
-          ? matchedSuggested.full_name
-          : email
-              .split("@")[0]
-              .replace(/[._-]/g, " ")
-              .replace(/\b\w/g, (c) => c.toUpperCase());
-
-        const newUserId = matchedSuggested ? matchedSuggested.id : Date.now();
-
-        createdMember = {
-          id: Date.now(),
-          project_id: currentProjectId,
-          user_id: newUserId,
-          role: selectedRole === "owner" ? "owner" : selectedRole,
-          joined_at: new Date().toISOString(),
-          user: {
-            id: newUserId,
-            full_name: displayName,
-            email
-          }
-        };
+        throw new Error("Không nhận được dữ liệu thành viên hợp lệ từ máy chủ.");
       }
 
       membersList.push(createdMember);
