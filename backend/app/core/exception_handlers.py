@@ -6,6 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.config import settings
 from app.core.exceptions import AppException
 from app.core.response import create_response
 
@@ -96,7 +97,7 @@ async def global_exception_handler(request: Request, exc: Exception):
         request=request,
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         message="Đã xảy ra lỗi máy chủ nội bộ. Vui lòng thử lại sau.",
-        errors=str(exc),
+        errors=str(exc) if settings.DEBUG else None,
     )
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

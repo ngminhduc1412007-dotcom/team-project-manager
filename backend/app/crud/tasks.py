@@ -114,6 +114,11 @@ def create_task_service(
             raise BadRequestException(message="Tài khoản người được giao đã bị vô hiệu hóa.")
         if not is_user_in_project(db=db, project_id=data.project_id, user_id=data.assignee_id):
             raise BadRequestException(message="Người được giao việc không phải thành viên của dự án này.")
+        assignee_role = get_user_project_role(db=db, project_id=data.project_id, user_id=data.assignee_id)
+        if assignee_role and str(assignee_role).strip().lower() == ProjectMemberRole.VIEWER.value:
+            raise BadRequestException(
+                message="Không thể giao công việc cho thành viên có vai trò Người xem (Viewer)."
+            )
 
     # 4. Tạo đối tượng Task mới
     task = Task(
@@ -194,10 +199,22 @@ def get_tasks_service(
         query = query.filter(Task.assignee_id == assignee_id)
 
     if task_status is not None:
-        query = query.filter(Task.status == task_status.lower())
+        status_clean = task_status.strip().lower()
+        valid_statuses = {e.value for e in TaskStatus}
+        if status_clean not in valid_statuses:
+            raise BadRequestException(
+                message=f"Trạng thái '{task_status}' không hợp lệ. Các giá trị hợp lệ: {', '.join(sorted(valid_statuses))}."
+            )
+        query = query.filter(Task.status == status_clean)
 
     if priority is not None:
-        query = query.filter(Task.priority == priority.lower())
+        prio_clean = priority.strip().lower()
+        valid_prios = {e.value for e in TaskPriority}
+        if prio_clean not in valid_prios:
+            raise BadRequestException(
+                message=f"Độ ưu tiên '{priority}' không hợp lệ. Các giá trị hợp lệ: {', '.join(sorted(valid_prios))}."
+            )
+        query = query.filter(Task.priority == prio_clean)
 
     # Lọc theo khoảng hạn hoàn thành (due_date)
     if due_date_from is not None:
@@ -207,8 +224,16 @@ def get_tasks_service(
         query = query.filter(Task.due_date <= due_date_to)
 
     if search and search.strip():
-        kw = f"%{search.strip()}%"
-        query = query.filter(or_(Task.title.ilike(kw), Task.description.ilike(kw)))
+        escaped = (
+            search.strip()
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        )
+        kw = f"%{escaped}%"
+        query = query.filter(
+            or_(Task.title.ilike(kw, escape="\\"), Task.description.ilike(kw, escape="\\"))
+        )
 
     total = query.with_entities(func.count(Task.id)).scalar() or 0
 
@@ -263,8 +288,15 @@ def update_task_service(
         assignee = db.query(User).filter(User.id == new_assignee_id).first()
         if not assignee:
             raise NotFoundException(message=f"Không tìm thấy người dùng với id={new_assignee_id}.")
+        if not assignee.is_active:
+            raise BadRequestException(message="Tài khoản người được giao đã bị vô hiệu hóa.")
         if not is_user_in_project(db=db, project_id=task.project_id, user_id=new_assignee_id):
             raise BadRequestException(message="Người được giao việc không phải thành viên của dự án này.")
+        assignee_role = get_user_project_role(db=db, project_id=task.project_id, user_id=new_assignee_id)
+        if assignee_role and str(assignee_role).strip().lower() == ProjectMemberRole.VIEWER.value:
+            raise BadRequestException(
+                message="Không thể giao công việc cho thành viên có vai trò Người xem (Viewer)."
+            )
 
     for field, value in update_dict.items():
         if field == "title" and value is not None:
@@ -296,10 +328,16 @@ def delete_task_service(
     if not task:
         raise NotFoundException(message=f"Không tìm thấy công việc với id={task_id}.")
 
-    # Chỉ chủ dự án mới có quyền xóa task
+    # Chỉ chủ dự án hoặc Admin hệ thống mới có quyền xóa task
+    current_user = db.query(User).filter(User.id == current_user_id).first()
+    is_system_admin = current_user is not None and getattr(current_user, "role", None) in (
+        UserRole.ADMIN,
+        "ADMIN",
+        "admin",
+    )
     project = db.query(Project).filter(Project.id == task.project_id).first()
-    if not project or project.owner_id != current_user_id:
-        raise ForbiddenException(message="Chỉ chủ dự án mới có quyền xóa công việc.")
+    if not is_system_admin and (not project or project.owner_id != current_user_id):
+        raise ForbiddenException(message="Chỉ chủ dự án hoặc quản trị viên hệ thống mới có quyền xóa công việc.")
 
     try:
         db.delete(task)

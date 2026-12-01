@@ -157,12 +157,16 @@ def add_project_member_by_email(
     if existing_member:
         raise ConflictException(message="Người dùng này đã là thành viên của dự án.")
 
-    # 6. Thêm thành viên mới vào dự án
+    # 6. Thêm thành viên mới vào dự án (chỉ cho phép member hoặc viewer)
     member_role = (
         role
         if isinstance(role, ProjectMemberRole)
-        else ProjectMemberRole(str(role).lower())
+        else ProjectMemberRole(str(role).strip().lower())
     )
+    if member_role in (ProjectMemberRole.OWNER, ProjectMemberRole.ADMIN):
+        raise BadRequestException(
+            message="Khi thêm thành viên mới chỉ chấp nhận vai trò 'member' hoặc 'viewer'. Để chuyển quyền chủ dự án, vui lòng dùng chức năng đổi vai trò."
+        )
     new_member = ProjectMember(
         project_id=project.id,
         user_id=target_user.id,
@@ -172,8 +176,10 @@ def add_project_member_by_email(
         db.add(new_member)
         db.commit()
         db.refresh(new_member)
-    except Exception:
+    except Exception as exc:
         db.rollback()
+        if "unique" in str(exc).lower() or "duplicate" in str(exc).lower():
+            raise ConflictException(message="Người dùng này đã là thành viên của dự án.")
         raise
 
     # Nạp kèm quan hệ user để trả về đầy đủ thông tin
@@ -284,12 +290,12 @@ def remove_project_member(
     if user_id == project.owner_id:
         raise BadRequestException(message="Không thể xóa chủ sở hữu khỏi dự án.")
 
-    # 4. Tìm thành viên trong dự án (hỗ trợ tìm theo user_id hoặc member.id)
+    # 4. Tìm thành viên trong dự án chính xác theo user_id (tránh xóa nhầm theo ProjectMember.id)
     member = (
         db.query(ProjectMember)
         .filter(
             ProjectMember.project_id == project_id,
-            (ProjectMember.user_id == user_id) | (ProjectMember.id == user_id),
+            ProjectMember.user_id == user_id,
         )
         .first()
     )
@@ -368,12 +374,12 @@ def update_project_member_role(
             message="Không thể đổi vai trò của chủ sở hữu thành member hoặc viewer. Vui lòng chuyển giao vai trò owner cho thành viên khác."
         )
 
-    # 5. Tìm thành viên trong dự án
+    # 5. Tìm thành viên trong dự án chính xác theo user_id
     member = (
         db.query(ProjectMember)
         .filter(
             ProjectMember.project_id == project_id,
-            (ProjectMember.user_id == user_id) | (ProjectMember.id == user_id),
+            ProjectMember.user_id == user_id,
         )
         .first()
     )

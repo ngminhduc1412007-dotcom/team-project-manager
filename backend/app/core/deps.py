@@ -52,9 +52,6 @@ def get_current_user(
         except (TypeError, ValueError):
             user = None
 
-    if user is None and payload.get("email"):
-        user = db.query(User).filter(User.email == payload.get("email")).first()
-
     if user is None:
         raise UnauthorizedException(
             message="Không tìm thấy tài khoản tương ứng với token."

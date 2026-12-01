@@ -147,19 +147,42 @@ function showInlineNotice(msg, variant) {
   authInlineNotice.className = "auth-inline-notice is-visible " + (variant || "is-info");
 }
 
+function sanitizeRedirectTarget(rawTarget) {
+  if (!rawTarget || typeof rawTarget !== "string") return "";
+  const trimmed = rawTarget.trim();
+  if (!trimmed) return "";
+  // Chặn open redirect (//evil.com, http://evil.com, javascript:...)
+  if (trimmed.startsWith("//") || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed, window.location.origin);
+      if (parsed.origin !== window.location.origin) return "";
+      return parsed.pathname + parsed.search + parsed.hash;
+    } catch {
+      return "";
+    }
+  }
+  return trimmed;
+}
+
 // ---------- 2.1. XỬ LÝ TRẠNG THÁI URL (LOGOUT / AUTH REQUIRED / AUTO REDIRECT) ----------
 (function handleInitialAuthState() {
   const urlParams = new URLSearchParams(window.location.search);
   const isLogout = urlParams.get("logout") === "true";
   const reason = urlParams.get("reason");
-  const redirectTarget = urlParams.get("redirect");
+  const redirectTarget = sanitizeRedirectTarget(urlParams.get("redirect"));
 
   if (isLogout) {
     showToast("Đã đăng xuất thành công khỏi hệ thống!", "info");
     showInlineNotice("Bạn đã đăng xuất an toàn khỏi phiên làm việc.", "is-info");
     // Xóa param ?logout=true khỏi URL để tránh báo lại khi người dùng F5
-    const cleanUrl = window.location.pathname + (redirectTarget ? "?redirect=" + redirectTarget : "");
+    const cleanUrl =
+      window.location.pathname +
+      (redirectTarget ? "?redirect=" + encodeURIComponent(redirectTarget) : "");
     history.replaceState(null, null, cleanUrl);
+  } else if (reason === "session_expired") {
+    const msg = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+    showToast(msg, "warning");
+    showInlineNotice(msg, "is-warning");
   } else if (reason === "auth_required") {
     const msg = "Vui lòng đăng nhập để truy cập trang Dự án và Bảng Nhiệm vụ!";
     showToast(msg, "error");
@@ -229,54 +252,40 @@ loginForm.addEventListener("submit", async (e) => {
   const password = loginPasswordInput.value;
 
   try {
-    let token = null;
-    let user = null;
-
-    try {
-      const res = await api.post("/auth/login", { email, password });
-      token = res.data?.access_token || res.access_token || res.data?.token || res.token;
-      user = res.data?.user || res.user;
-    } catch (apiErr) {
-      // Nếu là lỗi phản hồi từ backend (400, 401, 403, 422), hiển thị lỗi đúng thực tế
-      if (apiErr.status && apiErr.status > 0) {
-        throw apiErr;
-      }
-      // Chỉ khi backend hoàn toàn không chạy (status 0), fallback sang tài khoản demo
-      console.warn("Backend API không khả dụng, sử dụng phiên demo.");
-    }
+    const res = await api.post("/auth/login", { email, password });
+    const payload = res.data || res;
+    const token = payload?.access_token || payload?.token;
+    const refreshToken = payload?.refresh_token;
+    const user = payload?.user || res.user;
 
     if (!token) {
-      token = "jwt_token_ptit_" + Date.now();
-    }
-    if (!user) {
-      const namePart = email.split("@")[0];
-      user = {
-        id: 1,
-        email: email,
-        full_name: email.startsWith("truongnhom") ? "Trưởng nhóm PTIT" : namePart,
-        role: "STUDENT",
-      };
+      throw new Error("Máy chủ không trả về token xác thực hợp lệ.");
     }
 
-    // 1. LƯU TOKEN VÀ USER VÀO LOCALSTORAGE
+    // 1. LƯU TOKEN, REFRESH TOKEN VÀ USER VÀO LOCALSTORAGE
     auth.setToken(token);
-    auth.setUser(user);
+    if (refreshToken && typeof auth.setRefreshToken === "function") {
+      auth.setRefreshToken(refreshToken);
+    }
+    if (user) {
+      auth.setUser(user);
+    }
 
     showToast("Đăng nhập thành công!", "success");
 
-    // 2. Chuyển hướng: nếu có tham số redirect thì chuyển về trang đó, không thì về projects.html
+    // 2. Chuyển hướng an toàn cùng nguồn gốc
     const urlParams = new URLSearchParams(window.location.search);
-    const redirectTarget = urlParams.get("redirect");
+    const safeRedirect = sanitizeRedirectTarget(urlParams.get("redirect"));
 
     setTimeout(() => {
-      if (redirectTarget) {
-        window.location.href = decodeURIComponent(redirectTarget);
+      if (safeRedirect) {
+        window.location.href = safeRedirect;
       } else {
         window.location.href = "projects.html";
       }
-    }, 700);
+    }, 500);
   } catch (err) {
-    showToast(err.message, "error");
+    showToast(err.message || "Đăng nhập thất bại.", "error");
   } finally {
     btnLogin.disabled = false;
     btnLogin.textContent = "Đăng nhập";
@@ -286,7 +295,7 @@ loginForm.addEventListener("submit", async (e) => {
 // Điền nhanh tài khoản mẫu
 if (btnQuickFill) {
   btnQuickFill.addEventListener("click", () => {
-    loginEmailInput.value = "truongnhom1@example.com";
+    loginEmailInput.value = "sinhvien1@example.com";
     loginPasswordInput.value = "password123";
     loginEmailInput.classList.remove("is-invalid");
     loginEmailError.classList.remove("is-visible");
@@ -387,14 +396,11 @@ regForm.addEventListener("submit", async (e) => {
     try {
       await api.post("/auth/register", data);
     } catch (apiErr) {
-      if (apiErr.status && apiErr.status > 0) {
-        const firstErr =
-          Array.isArray(apiErr.data?.errors) && apiErr.data.errors.length > 0
-            ? apiErr.data.errors[0]?.message || apiErr.data.errors[0]?.msg
-            : null;
-        throw new Error(firstErr || apiErr.data?.message || apiErr.message || "Đăng ký tài khoản thất bại.");
-      }
-      console.warn("Backend API không khả dụng, mô phỏng đăng ký demo.");
+      const firstErr =
+        Array.isArray(apiErr.data?.errors) && apiErr.data.errors.length > 0
+          ? apiErr.data.errors[0]?.message || apiErr.data.errors[0]?.msg
+          : null;
+      throw new Error(firstErr || apiErr.data?.message || apiErr.message || "Đăng ký tài khoản thất bại.");
     }
 
     showToast("Đăng ký tài khoản thành công! Hãy đăng nhập.", "success");

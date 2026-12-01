@@ -96,12 +96,27 @@ function clearFieldError(inputEl, errorEl) {
   }
 }
 
+let activeAvatarBlobUrl = null;
+
+function revokeAvatarBlobUrl() {
+  if (activeAvatarBlobUrl) {
+    try {
+      URL.revokeObjectURL(activeAvatarBlobUrl);
+    } catch {}
+    activeAvatarBlobUrl = null;
+  }
+}
+
 function renderAvatarPreview(avatarUrl, fullName) {
   if (!summaryAvatar) return;
   const trimmedUrl = String(avatarUrl || "").trim();
-  if (trimmedUrl && (/^(https?:\/\/|blob:|data:image\/|\/uploads\/)/i.test(trimmedUrl))) {
+  const resolved =
+    typeof resolveAvatarUrl === "function" && !trimmedUrl.startsWith("blob:")
+      ? resolveAvatarUrl(trimmedUrl)
+      : trimmedUrl;
+  if (resolved && /^(https?:\/\/|blob:|\/uploads\/)/i.test(resolved)) {
     const img = document.createElement("img");
-    img.src = trimmedUrl;
+    img.src = resolved;
     img.alt = fullName || "Avatar";
     img.onerror = () => {
       summaryAvatar.textContent = getInitials(fullName);
@@ -155,14 +170,6 @@ function fillProfileForm(profile) {
 }
 
 function loadLocalProfileFallback() {
-  try {
-    const stored = localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      if (parsed && parsed.email) return { ...defaultProfile, ...parsed };
-    }
-  } catch (e) {}
-
   const authUser = typeof auth !== "undefined" && auth.getUser ? auth.getUser() : null;
   if (authUser && (authUser.full_name || authUser.email)) {
     return { ...defaultProfile, ...authUser };
@@ -278,10 +285,11 @@ if (avatarInput) {
 if (avatarFileInput) {
   avatarFileInput.addEventListener("change", () => {
     clearFieldError(avatarInput, avatarError);
+    revokeAvatarBlobUrl();
     const file = avatarFileInput.files && avatarFileInput.files[0];
     if (file) {
-      const previewUrl = URL.createObjectURL(file);
-      renderAvatarPreview(previewUrl, fullnameInput?.value || currentProfile.full_name);
+      activeAvatarBlobUrl = URL.createObjectURL(file);
+      renderAvatarPreview(activeAvatarBlobUrl, fullnameInput?.value || currentProfile.full_name);
     }
   });
 }
@@ -295,6 +303,8 @@ if (bioInput) {
 
 if (btnResetProfile) {
   btnResetProfile.addEventListener("click", () => {
+    revokeAvatarBlobUrl();
+    if (avatarFileInput) avatarFileInput.value = "";
     fillProfileForm(currentProfile);
     renderProfileSummary(currentProfile);
     clearFieldError(fullnameInput, fullnameError);
@@ -331,29 +341,26 @@ if (profileForm) {
       const hasToken = typeof auth !== "undefined" && auth.getToken ? Boolean(auth.getToken()) : false;
 
       if (hasToken && typeof api !== "undefined" && api.put) {
-        try {
-          const selectedFile = avatarFileInput && avatarFileInput.files && avatarFileInput.files[0];
-          if (selectedFile && typeof http !== "undefined") {
-            const formData = new FormData();
-            formData.append("file", selectedFile);
-            formData.append("full_name", payload.full_name);
-            if (payload.bio !== null) formData.append("bio", payload.bio);
-            const uploadRes = await http.post("/users/me/avatar", formData, {
-              headers: { "Content-Type": "multipart/form-data" },
-            });
-            const uploadedUser = uploadRes?.data?.data || uploadRes?.data;
-            if (uploadedUser && uploadedUser.avatar_url) {
-              payload.avatar_url = uploadedUser.avatar_url;
-            }
-          }
-          const res = await api.put("/users/me", payload);
-          updated = res?.data || res;
-          if (avatarFileInput) avatarFileInput.value = "";
-        } catch (apiErr) {
-          if (apiErr && apiErr.status && apiErr.status !== 0) {
-            throw new Error(apiErr.data?.message || apiErr.message || "Cập nhật thông tin thất bại.");
+        const selectedFile = avatarFileInput && avatarFileInput.files && avatarFileInput.files[0];
+        if (selectedFile && typeof http !== "undefined") {
+          const formData = new FormData();
+          formData.append("file", selectedFile);
+          formData.append("full_name", payload.full_name);
+          if (payload.bio !== null) formData.append("bio", payload.bio);
+          const uploadRes = await http.post("/users/me/avatar", formData, {
+            headers: { "Content-Type": "multipart/form-data" },
+          });
+          const uploadedUser = uploadRes?.data?.data || uploadRes?.data;
+          if (uploadedUser && uploadedUser.avatar_url) {
+            payload.avatar_url = uploadedUser.avatar_url;
           }
         }
+        const res = await api.put("/users/me", payload);
+        updated = res?.data || res;
+        revokeAvatarBlobUrl();
+        if (avatarFileInput) avatarFileInput.value = "";
+      } else {
+        throw new Error("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
       }
 
       currentProfile = {
@@ -528,13 +535,9 @@ if (passwordForm) {
       const hasToken = typeof auth !== "undefined" && auth.getToken ? Boolean(auth.getToken()) : false;
 
       if (hasToken && typeof api !== "undefined" && api.post) {
-        try {
-          await api.post("/users/change-password", payload);
-        } catch (apiErr) {
-          if (apiErr && apiErr.status && apiErr.status !== 0) {
-            throw new Error(apiErr.data?.message || apiErr.message || "Đổi mật khẩu thất bại.");
-          }
-        }
+        await api.post("/users/change-password", payload);
+      } else {
+        throw new Error("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
       }
 
       passwordForm.reset();

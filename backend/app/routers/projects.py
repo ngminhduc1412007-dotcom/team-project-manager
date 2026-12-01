@@ -97,6 +97,11 @@ def list_projects_endpoint(
     request: Request,
     name: Optional[str] = Query(default=None, description="Tìm kiếm theo tên dự án"),
     search: Optional[str] = Query(default=None, description="Từ khoá tìm kiếm theo tên dự án"),
+    project_status: Optional[str] = Query(
+        default=None,
+        alias="status",
+        description="Lọc theo trạng thái dự án: planning, in_progress, completed",
+    ),
     page: int = Query(default=1, ge=1, description="Trang hiện tại"),
     page_size: int = Query(default=10, ge=1, le=100, description="Số bản ghi mỗi trang"),
     sort_by: str = Query(
@@ -112,17 +117,18 @@ def list_projects_endpoint(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    # Nếu my=true thì override owner_id bằng id người dùng hiện tại
-    effective_owner_id = current_user.id if my else owner_id
     items, total = get_projects(
         db=db,
         page=page,
         page_size=page_size,
-        owner_id=effective_owner_id,
+        owner_id=owner_id,
         name=name,
         search=search,
+        project_status=project_status,
         sort_by=sort_by,
         sort_order=sort_order,
+        current_user=current_user,
+        my=my,
     )
     if total == 0 or not items:
         raise NotFoundException(message="Không tìm thấy dự án.")

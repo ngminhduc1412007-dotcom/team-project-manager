@@ -49,7 +49,7 @@ class RegisterRequest(BaseModel):
     email: EmailStr = Field(..., max_length=255, description="Email người dùng")
     password: str = Field(..., min_length=8, max_length=100, description="Mật khẩu chưa băm (tối thiểu 8 ký tự)")
     full_name: str = Field(..., min_length=1, max_length=100, description="Họ và tên người dùng")
-    role: UserRole = Field(default=UserRole.STUDENT, description="Vai trò người dùng (STUDENT, LECTURER, ADMIN)")
+    role: UserRole = Field(default=UserRole.STUDENT, description="Vai trò người dùng (STUDENT, LECTURER)")
 
     @field_validator("email", mode="before")
     @classmethod
@@ -74,15 +74,20 @@ class RegisterRequest(BaseModel):
     def normalize_role(cls, v):
         if v is None or (isinstance(v, str) and not v.strip()):
             return UserRole.STUDENT
+        parsed = None
         if isinstance(v, UserRole):
-            return v
-        if isinstance(v, str):
+            parsed = v
+        elif isinstance(v, str):
             upper = v.strip().upper()
             try:
-                return UserRole(upper)
+                parsed = UserRole(upper)
             except ValueError:
-                pass
-        raise ValueError("Vai trò không hợp lệ. Chỉ chấp nhận: STUDENT, LECTURER, ADMIN.")
+                parsed = None
+        if parsed in (UserRole.STUDENT, UserRole.LECTURER):
+            return parsed
+        if parsed == UserRole.ADMIN:
+            raise ValueError("Không thể tự đăng ký tài khoản với vai trò ADMIN.")
+        raise ValueError("Vai trò không hợp lệ. Chỉ chấp nhận: STUDENT, LECTURER.")
 
 
 # Schema dữ liệu nhận khi gửi yêu cầu đăng nhập.

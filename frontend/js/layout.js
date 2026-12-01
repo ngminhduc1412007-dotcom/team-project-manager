@@ -75,6 +75,17 @@ function renderLayout() {
   if (isLoggedIn) {
     const displayName = (user && (user.full_name || user.email)) || "Sinh viên";
     const initials = getUserInitials(displayName);
+    const avatarSrc =
+      user && user.avatar_url && typeof resolveAvatarUrl === "function"
+        ? resolveAvatarUrl(user.avatar_url)
+        : "";
+    const avatarHtml = avatarSrc
+      ? '<span class="user-avatar-chip"><img src="' +
+        safeEsc(avatarSrc) +
+        '" alt="' +
+        safeEsc(displayName) +
+        '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="this.remove();"></span>'
+      : '<span class="user-avatar-chip">' + safeEsc(initials) + "</span>";
     const isProfilePage = currentPath.endsWith("/pages/profile.html");
     userSection =
       '<div class="user-nav">' +
@@ -83,9 +94,7 @@ function renderLayout() {
       'pages/profile.html" class="user-profile-link' +
       (isProfilePage ? " is-active" : "") +
       '" title="Hồ sơ cá nhân & Bảo mật">' +
-      '<span class="user-avatar-chip">' +
-      safeEsc(initials) +
-      "</span>" +
+      avatarHtml +
       '<span class="user-name-text">' +
       safeEsc(displayName) +
       "</span>" +
@@ -139,19 +148,40 @@ function renderLayout() {
         toggleBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
       });
 
-      document.addEventListener("click", function (e) {
-        if (!header.contains(e.target)) {
-          closeMenu();
-        }
-      });
+      if (!window.__sphLayoutGlobalListenersBound) {
+        window.__sphLayoutGlobalListenersBound = true;
+        document.addEventListener("click", function (e) {
+          const hdr = document.getElementById("app-header");
+          const nav = document.getElementById("main-nav");
+          const btn = document.getElementById("btn-mobile-nav");
+          if (hdr && nav && btn && !hdr.contains(e.target)) {
+            nav.classList.remove("is-open");
+            btn.setAttribute("aria-expanded", "false");
+          }
+        });
 
-      document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") closeMenu();
-      });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") {
+            const nav = document.getElementById("main-nav");
+            const btn = document.getElementById("btn-mobile-nav");
+            if (nav && btn) {
+              nav.classList.remove("is-open");
+              btn.setAttribute("aria-expanded", "false");
+            }
+          }
+        });
 
-      window.addEventListener("resize", function () {
-        if (window.innerWidth > 900) closeMenu();
-      });
+        window.addEventListener("resize", function () {
+          if (window.innerWidth > 900) {
+            const nav = document.getElementById("main-nav");
+            const btn = document.getElementById("btn-mobile-nav");
+            if (nav && btn) {
+              nav.classList.remove("is-open");
+              btn.setAttribute("aria-expanded", "false");
+            }
+          }
+        });
+      }
     }
   }
 

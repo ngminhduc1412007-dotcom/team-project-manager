@@ -68,6 +68,35 @@ class UserProfileUpdate(BaseModel):
     avatar_url: Optional[str] = Field(default=None, max_length=500, description="Đường dẫn / URL ảnh đại diện mới")
     bio: Optional[str] = Field(default=None, max_length=1000, description="Mô tả bản thân / tiểu sử mới")
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v):
+        if isinstance(v, str):
+            cleaned = v.strip().lower()
+            return cleaned if cleaned else None
+        return v
+
+    @field_validator("avatar_url", mode="before")
+    @classmethod
+    def validate_avatar_url(cls, v):
+        if v is None:
+            return None
+        if not isinstance(v, str):
+            raise ValueError("URL ảnh đại diện phải là chuỗi ký tự.")
+        cleaned = v.strip()
+        if not cleaned:
+            return ""
+        lower = cleaned.lower()
+        if not (
+            lower.startswith("http://")
+            or lower.startswith("https://")
+            or cleaned.startswith("/uploads/avatars/")
+        ):
+            raise ValueError(
+                "URL ảnh đại diện chỉ chấp nhận giao thức http://, https:// hoặc đường dẫn /uploads/avatars/."
+            )
+        return cleaned
+
 
 # Schema đổi mật khẩu tài khoản (yêu cầu mật khẩu cũ và mật khẩu mới đủ mạnh).
 class ChangePasswordRequest(BaseModel):
