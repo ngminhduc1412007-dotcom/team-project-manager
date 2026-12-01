@@ -377,6 +377,6 @@ $env:PYTHONPATH="backend"; backend\venv\Scripts\pytest backend/tests/test_auth_v
 ---
 
 <div align="center">
-  <b>© 2026 Student Project Hub · Nhóm Thực tập Sinh viên Công nghệ Thông tin PTIT</b>
+  <b>© 2026 Student Project Manager · Nhóm Thực tập Sinh viên Công nghệ Thông tin</b>
 </div>
 
