@@ -1,0 +1,15 @@
+Chặng Demo,Bước,Module,Trang / Thành phần,Hành động thực hiện,Dữ liệu đầu vào,Kết quả mong đợi khi Demo,Trạng thái chuẩn bị
+1. Đăng nhập,B1.1,Auth Guard,pages/projects.html,Truy cập trực tiếp khi chưa có token trong localStorage,Không có token,Chuyển hướng sang login.html?reason=auth_required và hiện thông báo,Sẵn sàng
+1. Đăng nhập,B1.2,Auth Validate,pages/login.html,Bấm Đăng nhập khi để trống Email & Mật khẩu,Email: "" | Pass: "",Chặn submit; đánh dấu viền đỏ .is-invalid và báo lỗi tiếng Việt,Sẵn sàng
+1. Đăng nhập,B1.3,Auth Login,pages/login.html,Bấm Điền nhanh tài khoản mẫu -> bấm Đăng nhập,truongnhom1@example.com,Gọi POST /api/auth/login; lưu JWT token; chuyển vào projects.html,Sẵn sàng
+2. Dự án,B2.1,Projects List,pages/projects.html,Quan sát danh sách thẻ dự án và thành viên đang làm,Mặc định tải trang 1,Hiện Spinner đang tải rồi render danh sách dự án kèm avatar thành viên,Sẵn sàng
+2. Dự án,B2.2,Projects Filter/Paging,pages/projects.html,Gõ từ khóa tìm kiếm; lọc trạng thái; đổi page_size = 6; chuyển trang 2,Từ khóa "PTIT",Debounce 300ms mượt; phân trang chuẩn số bản ghi,Sẵn sàng
+2. Dự án,B2.3,Projects Empty/Error,pages/projects.html,Tìm từ khóa không tồn tại; test ngắt backend kiểm tra thông báo lỗi,Từ khóa "xyz123",Hiện Empty State thân thiện có nút Xóa bộ lọc; API lỗi hiện Banner + nút Thử lại,Sẵn sàng
+2. Dự án,B2.4,Projects Create,pages/projects.html,Mở Modal Tạo -> test Deadline < StartDate -> sửa hợp lệ -> Tạo dự án,Tên mới + ngày hợp lệ,Chặn ngày sai; tạo thành công thêm lên đầu danh sách và hiện Toast xanh,Sẵn sàng
+2. Dự án,B2.5,Projects Batch Delete,pages/projects.html,Bấm Xóa dự án -> tích chọn dự án vừa tạo -> Xác nhận xóa trong Modal,Dự án vừa tạo,Modal liệt kê tên dự án; gọi DELETE /api/projects/{id} xóa sạch,Sẵn sàng
+3. Thành viên,B3.1,Members Autocomplete,pages/members.html,Mở Thành viên của dự án -> gõ email vào ô tìm gợi ý,Từ khóa "ptit",Dropdown gợi ý highlight từ khóa và khóa người đã ở trong dự án,Sẵn sàng
+3. Thành viên,B3.2,Members Add/RBAC,pages/members.html,Chọn 1 user vai trò MEMBER -> bấm Thêm thành viên; kiểm tra dòng OWNER,Email hợp lệ + MEMBER,Thêm thành công vào bảng; dòng OWNER khóa xóa; Member thường bị ẩn nút thêm/xóa,Sẵn sàng
+4. Task,B4.1,Tasks Table & Create,pages/tasks.html,Chuyển sang Chế độ Bảng -> bấm + Tạo Task mới -> gán cho thành viên vừa thêm,Tiêu đề + Assignee + HIGH,Validate tiêu đề; tạo thành công Task mới hiển thị ngay trên bảng,Sẵn sàng
+4. Task,B4.2,Tasks Filter,pages/tasks.html,Lọc theo Độ ưu tiên HIGH và tìm theo tiêu đề Task,HIGH + từ khóa,Bảng lọc chính xác Task vừa tạo; nút Xóa bộ lọc khôi phục đủ,Sẵn sàng
+5. Kanban,B5.1,Kanban Drag & Drop,pages/tasks.html,Chuyển sang Chế độ Kanban -> kéo thẻ Task từ Cần làm sang Đang làm -> Hoàn thành,Kéo thả thẻ Task,Cột cập nhật số đếm; trạng thái Task đổi sang DONE mượt mà,Sẵn sàng
+6. Dashboard,B6.1,Hero Progress & Health,index.html & tasks.html,Kiểm tra Hero Bar % hoàn thành; về Trang chủ kiểm tra /api/health & Responsive 360px,Viewport 1366px & 360px,Tiến độ % tăng; /api/health xanh lá; Header & Mobile 360px hiển thị gọn đẹp,Sẵn sàng

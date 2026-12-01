@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trang chủ | Student Project Hub</title>
+  <link rel="icon" href="assets/images/logo.png">
+  <link rel="stylesheet" href="css/style.css?v=20261201b">
+  <link rel="stylesheet" href="css/home.css?v=20261201">
+</head>
+<body data-root="./" class="home-cinematic is-entering">
+  <div id="cinematic-curtain" class="cinematic-curtain" aria-hidden="true"></div>
+  <header id="app-header"></header>
+
+  <main class="cinema-main">
+    <!-- SCENE 1: CINEMATIC HERO STAGE -->
+    <section class="cinema-hero-stage" id="hero-stage">
+      <div class="cinema-grid-bg" aria-hidden="true"></div>
+      <div class="cinema-spotlight" aria-hidden="true"></div>
+      <div class="cinema-orb cinema-orb-1" aria-hidden="true"></div>
+      <div class="cinema-orb cinema-orb-2" aria-hidden="true"></div>
+      <div class="cinema-orb cinema-orb-3" aria-hidden="true"></div>
+
+      <div class="container cinema-hero-inner">
+        <div>
+          <div class="cinema-eyebrow">
+            <span class="cinema-pulse-dot" id="hero-pulse-dot"></span>
+            <span id="hero-health-label">Student Project Hub · PTIT · Đang kiểm tra API...</span>
+          </div>
+
+          <h1 class="cinema-title">
+            Điều phối đồ án nhóm<br>
+            <span class="cinema-title-accent">chuẩn quy trình, trực quan.</span>
+          </h1>
+
+          <p class="cinema-subtitle">
+            Nền tảng quản lý đồ án dành cho sinh viên CNTT PTIT — khởi tạo dự án, phân quyền thành viên theo vai trò RBAC, kéo thả bảng Kanban 4 cột và đồng bộ tiến độ thời gian thực.
+          </p>
+
+          <div class="cinema-actions">
+            <a href="pages/projects.html" class="btn-cinema-primary" data-cinema-nav>
+              <span>Khám phá Dự án của tôi</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a href="pages/tasks.html" class="btn-cinema-glass" data-cinema-nav>
+              <span>Mở Bảng Kanban</span>
+            </a>
+          </div>
+
+          <div class="cinema-trust-strip">
+            <div class="cinema-trust-item">
+              <strong>FastAPI + MySQL</strong> · REST API chuẩn hóa
+            </div>
+            <div class="cinema-trust-item">
+              <strong>JWT + RBAC</strong> · Phân quyền Owner / Member
+            </div>
+            <div class="cinema-trust-item">
+              <strong>Kanban 4 cột</strong> · Kéo thả đồng bộ
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive 3D Floating Glass Stage -->
+        <div class="cinema-stage-wrap">
+          <div class="cinema-stage-card" id="hero-stage-card">
+            <div class="cinema-stage-chrome">
+              <div class="chrome-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <span class="chrome-tag">Live Workspace Preview</span>
+            </div>
+
+            <div class="stage-project-header">
+              <div>
+                <div class="stage-project-title">Student Project Hub · K25 PTIT</div>
+                <div class="stage-project-sub">5 thành viên đang hoạt động · Tiến độ 72%</div>
+              </div>
+              <div class="stage-avatars" aria-hidden="true">
+                <span class="stage-avatar" style="background: #2563eb;">QH</span>
+                <span class="stage-avatar" style="background: #0891b2;">MĐ</span>
+                <span class="stage-avatar" style="background: #059669;">ĐA</span>
+                <span class="stage-avatar" style="background: #7c3aed;">NL</span>
+                <span class="stage-avatar" style="background: #d97706;">DA</span>
+              </div>
+            </div>
+
+            <div class="stage-progress-track" aria-hidden="true">
+              <div class="stage-progress-fill"></div>
+            </div>
+
+            <div class="stage-mini-kanban">
+              <div class="stage-col">
+                <div class="stage-col-head">
+                  <span>Cần làm</span>
+                  <span class="stage-col-pill">2</span>
+                </div>
+                <div class="stage-task is-float-a">
+                  <div>Kiểm thử phân quyền RBAC trên API dự án</div>
+                  <div class="stage-task-meta">
+                    <span class="stage-priority high">HIGH</span>
+                    <span>Đức Anh</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stage-col">
+                <div class="stage-col-head">
+                  <span>Đang làm / Duyệt</span>
+                  <span class="stage-col-pill">2</span>
+                </div>
+                <div class="stage-task is-float-b">
+                  <div>Đồng bộ cột Kanban Chờ duyệt & kéo thả</div>
+                  <div class="stage-task-meta">
+                    <span class="stage-priority review">REVIEW</span>
+                    <span>Minh Đức</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stage-col">
+                <div class="stage-col-head">
+                  <span>Hoàn thành</span>
+                  <span class="stage-col-pill">4</span>
+                </div>
+                <div class="stage-task">
+                  <div>Thiết kế CSDL MySQL & xác thực JWT</div>
+                  <div class="stage-task-meta">
+                    <span class="stage-priority done">DONE</span>
+                    <span>Quang Huy</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOWER SURFACE: STORYBOARD, TELEMETRY, MODULES & METRICS -->
+    <div class="cinema-surface">
+      <div class="container">
+        <!-- SCENE 2: INTERACTIVE 5-CHAPTER WORKFLOW STORYBOARD -->
+        <section class="cinema-storyboard reveal-stage" id="workflow-storyboard" style="--delay: 0ms;">
+          <div class="cinema-sec-head">
+            <div>
+              <span class="cinema-sec-kicker">Luồng nghiệp vụ End-to-End</span>
+              <h2 class="cinema-sec-title">5 bước vận hành đồ án trên một nền tảng</h2>
+            </div>
+            <span class="muted" id="storyboard-hint">Tự động chuyển cảnh sau 5 giây · Bấm chọn từng bước để xem</span>
+          </div>
+
+          <div class="storyboard-tabs" role="tablist" aria-label="Các bước quy trình">
+            <button type="button" class="storyboard-tab is-active" data-scene-idx="0" role="tab" aria-selected="true">
+              <span class="storyboard-step-num">BƯỚC 01</span>
+              <span class="storyboard-step-name">Đăng nhập & Auth Guard</span>
+              <span class="storyboard-progress-line"></span>
+            </button>
+            <button type="button" class="storyboard-tab" data-scene-idx="1" role="tab" aria-selected="false">
+              <span class="storyboard-step-num">BƯỚC 02</span>
+              <span class="storyboard-step-name">Quản lý Dự án</span>
+              <span class="storyboard-progress-line"></span>
+            </button>
+            <button type="button" class="storyboard-tab" data-scene-idx="2" role="tab" aria-selected="false">
+              <span class="storyboard-step-num">BƯỚC 03</span>
+              <span class="storyboard-step-name">Thành viên & RBAC</span>
+              <span class="storyboard-progress-line"></span>
+            </button>
+            <button type="button" class="storyboard-tab" data-scene-idx="3" role="tab" aria-selected="false">
+              <span class="storyboard-step-num">BƯỚC 04</span>
+              <span class="storyboard-step-name">Kanban 4 cột</span>
+              <span class="storyboard-progress-line"></span>
+            </button>
+            <button type="button" class="storyboard-tab" data-scene-idx="4" role="tab" aria-selected="false">
+              <span class="storyboard-step-num">BƯỚC 05</span>
+              <span class="storyboard-step-name">Hồ sơ & Bảo mật</span>
+              <span class="storyboard-progress-line"></span>
+            </button>
+          </div>
+
+          <div class="storyboard-viewport" id="storyboard-viewport" aria-live="polite"></div>
+        </section>
+
+        <!-- SCENE 3: LIVE SYSTEM TELEMETRY & AUTH STATUS -->
+        <section class="cinema-status-panel reveal-stage" style="--delay: 80ms;">
+          <div class="cinema-status-head">
+            <h2>
+              <span>Trạng thái hệ thống & Tài khoản</span>
+            </h2>
+            <button id="btn-recheck" type="button" class="btn btn-small cinema-recheck-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+              <span>Kiểm tra lại kết nối</span>
+            </button>
+          </div>
+          <p style="margin: 0 0 10px; font-size: 13.5px; color: var(--color-text-sub);">
+            Địa chỉ API Backend: <code id="api-url"></code> <span class="muted">(cấu hình trong <code>js/config.js</code>)</span>
+          </p>
+
+          <div id="health-status" class="status status-loading">Đang kiểm tra kết nối Backend...</div>
+          <div id="home-auth-banner"></div>
+        </section>
+
+        <!-- SCENE 4: MODULE SPOTLIGHT CARDS -->
+        <section style="margin-bottom: 34px;">
+          <div class="cinema-sec-head reveal-stage" style="--delay: 0ms;">
+            <div>
+              <span class="cinema-sec-kicker">Phân hệ chức năng</span>
+              <h2 class="cinema-sec-title">Truy cập nhanh các không gian làm việc</h2>
+            </div>
+          </div>
+
+          <div class="cinema-feature-grid">
+            <a href="pages/projects.html" class="cinema-feature-card reveal-stage" style="--delay: 40ms;" data-cinema-nav data-spotlight-card>
+              <div class="cinema-card-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </div>
+              <span class="home-feature-tag">Dự án & Thành viên</span>
+              <h3>Dự án của tôi</h3>
+              <p>Theo dõi danh sách đồ án nhóm, thành viên đang thực hiện, tìm kiếm debounce, phân trang, tạo mới và xóa nhiều dự án.</p>
+              <span class="cinema-feature-cta">Mở danh sách dự án <span aria-hidden="true">&rarr;</span></span>
+            </a>
+
+            <a href="pages/tasks.html" class="cinema-feature-card reveal-stage" style="--delay: 120ms;" data-cinema-nav data-spotlight-card>
+              <div class="cinema-card-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="6" height="16" rx="1"></rect>
+                  <rect x="10.5" y="4" width="6" height="11" rx="1"></rect>
+                  <rect x="18" y="4" width="3" height="14" rx="1"></rect>
+                </svg>
+              </div>
+              <span class="home-feature-tag">Kanban & Task</span>
+              <h3>Quản lý Nhiệm vụ</h3>
+              <p>Bảng Kanban kéo thả trực quan 4 cột (Cần làm, Đang làm, Chờ duyệt, Hoàn thành), chế độ bảng và lọc theo 4 tiêu chí.</p>
+              <span class="cinema-feature-cta">Mở bảng Kanban <span aria-hidden="true">&rarr;</span></span>
+            </a>
+
+            <a href="pages/profile.html" class="cinema-feature-card reveal-stage" style="--delay: 200ms;" data-cinema-nav data-spotlight-card>
+              <div class="cinema-card-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </div>
+              <span class="home-feature-tag">Tài khoản & Bảo mật</span>
+              <h3>Hồ sơ cá nhân</h3>
+              <p>Cập nhật thông tin sinh viên, tải lên ảnh đại diện với xem trước tức thì và đổi mật khẩu chuẩn độ mạnh bảo mật.</p>
+              <span class="cinema-feature-cta">Mở hồ sơ cá nhân <span aria-hidden="true">&rarr;</span></span>
+            </a>
+          </div>
+        </section>
+
+        <!-- SCENE 5: ANIMATED METRICS STRIP -->
+        <section class="cinema-metrics-bar reveal-stage" style="--delay: 80ms;" aria-label="Thông số kỹ thuật hệ thống">
+          <div class="cinema-metric-box">
+            <div class="cinema-metric-val" data-count-to="4" data-suffix=" Bảng">4 Bảng</div>
+            <div class="cinema-metric-label">CSDL MySQL chuẩn hóa</div>
+          </div>
+          <div class="cinema-metric-box">
+            <div class="cinema-metric-val" data-count-to="4" data-suffix=" Cột">4 Cột</div>
+            <div class="cinema-metric-label">Kanban kéo thả đồng bộ</div>
+          </div>
+          <div class="cinema-metric-box">
+            <div class="cinema-metric-val" data-count-to="3" data-suffix=" Vai trò">3 Vai trò</div>
+            <div class="cinema-metric-label">Kiểm soát quyền RBAC</div>
+          </div>
+          <div class="cinema-metric-box">
+            <div class="cinema-metric-val" data-count-to="100" data-suffix="%">100%</div>
+            <div class="cinema-metric-label">Bảo mật JWT & Responsive</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <!-- Thứ tự script chuẩn: Axios CDN -> Config -> Api -> Utils -> Layout -> Script trang -->
+  <script src="https://cdn.jsdelivr.net/npm/axios@1.7.9/dist/axios.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/utils.js?v=20261201b"></script>
+  <script src="js/layout.js?v=20261201b"></script>
+  <script src="js/pages/home.js?v=20261201"></script>
+</body>
+</html>
