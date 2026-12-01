@@ -48,10 +48,26 @@ function showToast(message, type = "success") {
     container = document.createElement("div");
     container.id = "sph-toast-container";
     container.className = "toast-container";
+    container.style.cssText =
+      "position:fixed;right:18px;bottom:18px;left:auto;top:auto;z-index:9999;" +
+      "display:flex;flex-direction:column;align-items:flex-end;gap:10px;" +
+      "width:auto;max-width:min(420px,calc(100vw - 36px));pointer-events:none;";
     document.body.appendChild(container);
   }
+  const bgMap = {
+    success: "#15803d",
+    error: "#dc2626",
+    warning: "#d97706",
+    info: "#163b65",
+  };
   const toast = document.createElement("div");
   toast.className = `toast toast-${type}`;
+  toast.style.cssText =
+    "position:relative;left:auto;right:auto;bottom:auto;top:auto;" +
+    "width:fit-content;max-width:100%;padding:11px 18px;border-radius:10px;" +
+    "color:#ffffff;font-size:13.5px;font-weight:500;" +
+    "box-shadow:0 8px 20px rgba(15,23,42,0.2);pointer-events:auto;" +
+    "background:" + (bgMap[type] || bgMap.success) + ";";
   toast.textContent = message;
   container.appendChild(toast);
   setTimeout(() => {
@@ -131,8 +147,19 @@ const auth = {
   // 4. Đăng xuất: xóa toàn bộ dữ liệu phiên và chuyển về trang đăng nhập
   logout: function (reasonQuery = "logout=true") {
     this.clearSessionStorage();
+    try {
+      if (String(reasonQuery).includes("logout=true")) {
+        sessionStorage.setItem("sph_logout_toast", "1");
+      }
+    } catch {
+      // Bỏ qua nếu sessionStorage không khả dụng
+    }
     const root = document.body.dataset.root || "./";
-    window.location.href = root + "pages/login.html?" + reasonQuery;
+    const targetQuery =
+      reasonQuery === "logout=true"
+        ? "_logout=" + Date.now()
+        : reasonQuery + "&_t=" + Date.now();
+    window.location.href = root + "pages/login.html?" + targetQuery;
   },
 
   // 5. Auth Guard: Tự chuyển về trang đăng nhập khi chưa đăng nhập

@@ -1,18 +1,16 @@
-const PROFILE_STORAGE_KEY = "sph_user_profile_demo";
-
-const defaultProfile = {
-  id: 1,
-  full_name: "Lê Quang Huy",
-  email: "huy.lq@ptit.edu.vn",
+const emptyProfile = {
+  id: null,
+  full_name: "",
+  email: "",
   role: "STUDENT",
   avatar_url: "",
-  bio: "Sinh viên CNTT PTIT · Tham gia phát triển nền tảng quản lý đồ án nhóm Student Project Hub.",
+  bio: "",
   is_active: true,
-  created_at: "2026-09-01T08:00:00Z",
-  updated_at: new Date().toISOString()
+  created_at: null,
+  updated_at: null
 };
 
-let currentProfile = { ...defaultProfile };
+let currentProfile = { ...emptyProfile };
 
 const summaryAvatar = document.getElementById("summary-avatar");
 const summaryFullname = document.getElementById("summary-fullname");
@@ -172,14 +170,13 @@ function fillProfileForm(profile) {
 function loadLocalProfileFallback() {
   const authUser = typeof auth !== "undefined" && auth.getUser ? auth.getUser() : null;
   if (authUser && (authUser.full_name || authUser.email)) {
-    return { ...defaultProfile, ...authUser };
+    return { ...emptyProfile, ...authUser };
   }
-  return { ...defaultProfile };
+  return { ...emptyProfile };
 }
 
 function persistLocalProfile(profile) {
   try {
-    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
     if (typeof auth !== "undefined" && auth.setUser && auth.getUser && auth.getUser()) {
       auth.setUser({ ...auth.getUser(), ...profile });
       if (typeof renderLayout === "function") renderLayout();

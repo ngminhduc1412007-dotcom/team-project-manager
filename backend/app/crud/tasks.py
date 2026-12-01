@@ -77,6 +77,34 @@ def check_task_permission(
     return
 
 
+def _is_project_owner_or_admin(
+    db: Session,
+    project: Project,
+    current_user: Union[User, int],
+) -> bool:
+    """Kiểm tra người dùng có phải Admin hệ thống, Chủ dự án (owner) hoặc Admin dự án không."""
+    if isinstance(current_user, User):
+        user = current_user
+    else:
+        user = db.query(User).filter(User.id == current_user).first()
+    if not user:
+        return False
+
+    if getattr(user, "role", None) in (UserRole.ADMIN, "ADMIN", "admin"):
+        return True
+
+    if project.owner_id == user.id:
+        return True
+
+    role = get_user_project_role(db=db, project_id=project.id, user_id=user.id)
+    if role:
+        role_str = str(role.value if hasattr(role, "value") else role).strip().lower()
+        if role_str in (ProjectMemberRole.OWNER.value, ProjectMemberRole.ADMIN.value):
+            return True
+
+    return False
+
+
 # Tạo công việc mới trong dự án.
 def create_task_service(
     db: Session,
@@ -104,6 +132,11 @@ def create_task_service(
             raise ForbiddenException(
                 message="Thành viên có vai trò Người xem (Viewer) không có quyền tạo công việc mới."
             )
+
+    if data.status == TaskStatus.DONE and not _is_project_owner_or_admin(db, project, current_user_id):
+        raise ForbiddenException(
+            message="Chỉ chủ dự án (Owner) hoặc quản trị viên (Admin) mới có quyền đặt trạng thái Hoàn thành."
+        )
 
     # 3. Kiểm tra người được giao (nếu có chỉ định)
     if data.assignee_id is not None:
@@ -282,6 +315,16 @@ def update_task_service(
 
     update_dict = data.model_dump(exclude_unset=True)
 
+    # Chỉ chủ dự án (Owner) hoặc Admin mới có quyền chuyển sang/ra khỏi trạng thái Hoàn thành (DONE)
+    if "status" in update_dict and (
+        update_dict["status"] == TaskStatus.DONE or task.status == TaskStatus.DONE
+    ):
+        project = db.query(Project).filter(Project.id == task.project_id).first()
+        if not project or not _is_project_owner_or_admin(db, project, current_user_id):
+            raise ForbiddenException(
+                message="Chỉ chủ dự án (Owner) hoặc quản trị viên (Admin) mới có quyền chuyển công việc sang hoặc ra khỏi trạng thái Hoàn thành."
+            )
+
     # Nếu cập nhật người giao việc
     if "assignee_id" in update_dict and update_dict["assignee_id"] is not None:
         new_assignee_id = update_dict["assignee_id"]
@@ -375,6 +418,14 @@ def update_task_status_service(
             .first()
         )
         return task_with_assignee or task, False
+
+    # 2b. Chỉ chủ dự án (Owner) hoặc Admin mới có quyền chuyển công việc sang hoặc ra khỏi Hoàn thành (DONE)
+    if data.status == TaskStatus.DONE or task.status == TaskStatus.DONE:
+        project = db.query(Project).filter(Project.id == task.project_id).first()
+        if not project or not _is_project_owner_or_admin(db, project, current_user):
+            raise ForbiddenException(
+                message="Chỉ chủ dự án (Owner) hoặc quản trị viên (Admin) mới có quyền chuyển công việc sang hoặc ra khỏi trạng thái Hoàn thành."
+            )
 
     # 3. Cập nhật trạng thái mới
     task.status = data.status

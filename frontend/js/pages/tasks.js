@@ -1,110 +1,3 @@
-const defaultMembers = [
-  {
-    id: 1,
-    project_id: 1,
-    user_id: 1,
-    role: "owner",
-    user: { id: 1, full_name: "Lê Quang Huy", email: "huy.lq@ptit.edu.vn" }
-  },
-  {
-    id: 2,
-    project_id: 1,
-    user_id: 2,
-    role: "member",
-    user: { id: 2, full_name: "Nguyễn Minh Đức", email: "duc.nm@ptit.edu.vn" }
-  },
-  {
-    id: 3,
-    project_id: 1,
-    user_id: 3,
-    role: "member",
-    user: { id: 3, full_name: "Lưu Đức Anh", email: "anh.ld@ptit.edu.vn" }
-  },
-  {
-    id: 4,
-    project_id: 1,
-    user_id: 4,
-    role: "member",
-    user: { id: 4, full_name: "Trần Nhật Long", email: "long.tn@ptit.edu.vn" }
-  },
-  {
-    id: 5,
-    project_id: 1,
-    user_id: 5,
-    role: "member",
-    user: { id: 5, full_name: "Hoàng Đức Duy Anh", email: "duyanh.hd@ptit.edu.vn" }
-  }
-];
-
-const defaultTasks = [
-  {
-    id: 1,
-    code: "#T-01",
-    title: "Phân tích SRS và thiết kế CSDL PostgreSQL",
-    description: "Chuẩn hóa 9 bảng dữ liệu, thiết lập khóa ngoại và sơ đồ ERD hoàn chỉnh.",
-    assignee_id: 5,
-    assignee_name: "Hoàng Đức Duy Anh",
-    priority: "HIGH",
-    status: "DONE",
-    due_date: "2026-11-12"
-  },
-  {
-    id: 2,
-    code: "#T-02",
-    title: "Xây dựng khung cơ sở Frontend HTML/CSS/JS",
-    description: "Thiết lập style.css, layout.js dùng chung và cấu hình interceptor Axios.",
-    assignee_id: 2,
-    assignee_name: "Nguyễn Minh Đức",
-    priority: "HIGH",
-    status: "DONE",
-    due_date: "2026-11-14"
-  },
-  {
-    id: 3,
-    code: "#T-03",
-    title: "Xây dựng API xác thực JWT và phân quyền dự án",
-    description: "Hoàn thiện đăng nhập, đăng ký, middleware RBAC cho Owner và Member.",
-    assignee_id: 1,
-    assignee_name: "Lê Quang Huy",
-    priority: "URGENT",
-    status: "REVIEW",
-    due_date: "2026-11-21"
-  },
-  {
-    id: 4,
-    code: "#T-04",
-    title: "Giao diện quản lý Thành viên & đồng bộ Assignee",
-    description: "Nối API thêm/xóa thành viên có xác nhận và tự động cập nhật sang trang Task.",
-    assignee_id: 3,
-    assignee_name: "Lưu Đức Anh",
-    priority: "MEDIUM",
-    status: "IN_PROGRESS",
-    due_date: "2026-11-23"
-  },
-  {
-    id: 5,
-    code: "#T-05",
-    title: "API CRUD Task và ràng buộc chuyển trạng thái",
-    description: "Kiểm tra hợp lệ trạng thái TODO, IN_PROGRESS, REVIEW, DONE ở Backend.",
-    assignee_id: 4,
-    assignee_name: "Trần Nhật Long",
-    priority: "HIGH",
-    status: "IN_PROGRESS",
-    due_date: "2026-11-24"
-  },
-  {
-    id: 6,
-    code: "#T-06",
-    title: "Kiểm thử tích hợp toàn bộ API & phân quyền",
-    description: "Chạy kiểm thử 25 kịch bản P0 trên Swagger và xuất báo cáo nghiệm thu.",
-    assignee_id: 5,
-    assignee_name: "Hoàng Đức Duy Anh",
-    priority: "URGENT",
-    status: "TODO",
-    due_date: "2026-11-17"
-  }
-];
-
 const COLUMNS = [
   { key: "TODO", label: "Cần làm" },
   { key: "IN_PROGRESS", label: "Đang làm" },
@@ -367,8 +260,7 @@ function isCurrentUserOwnerOrAdmin() {
       ? auth.getUser()
       : null;
 
-  // Chế độ demo cục bộ khi chưa đăng nhập backend
-  if (!isAuthenticated || !currentUser) return true;
+  if (!isAuthenticated || !currentUser) return false;
 
   const sysRole = String(currentUser.role || currentUser.system_role || "").trim().toUpperCase();
   if (sysRole === "ADMIN") return true;
@@ -562,13 +454,21 @@ function canDeleteTasks() {
   return role === "owner" || role === "admin";
 }
 
+function canMoveToDone() {
+  const role = getCurrentUserProjectRole();
+  return role === "owner" || role === "admin";
+}
+
 function applyRolePermissionsUI() {
   const editable = canEditTasks();
+  const canDone = canMoveToDone();
   if (btnOpenCreateTask) {
     btnOpenCreateTask.style.display = editable ? "" : "none";
   }
-  document.querySelectorAll("[data-add-in-col]").forEach((btn) => {
-    btn.style.display = editable ? "" : "none";
+  document.querySelectorAll(".col-quick-add[data-add-status]").forEach((btn) => {
+    const colStatus = String(btn.dataset.addStatus || "").toUpperCase();
+    const allowed = editable && (colStatus !== "DONE" || canDone);
+    btn.style.display = allowed ? "" : "none";
   });
 }
 
@@ -819,12 +719,15 @@ function buildKanbanCardHtml(task) {
   const st = String(task.status || "TODO").toUpperCase();
   const priority = String(task.priority || "MEDIUM").toUpperCase();
 
+  const canDone = canMoveToDone();
+  const editable = canEditTasks() && (st !== "DONE" || canDone);
+
   const moveOptions = COLUMNS.map((c) => {
     const selected = c.key === st ? " selected" : "";
-    return '<option value="' + c.key + '"' + selected + ">" + c.label + "</option>";
+    const disabled = c.key === "DONE" && !canDone && st !== "DONE" ? " disabled" : "";
+    const label = c.key === "DONE" && !canDone && st !== "DONE" ? c.label + " (Owner/Admin)" : c.label;
+    return '<option value="' + c.key + '"' + selected + disabled + ">" + label + "</option>";
   }).join("");
-
-  const editable = canEditTasks();
 
   return (
     '<article class="task-card" draggable="' +
@@ -1003,6 +906,15 @@ async function moveTaskToStatus(taskId, targetStatus) {
   const nextStatus = String(targetStatus || "TODO").toUpperCase();
   if (oldStatus === nextStatus) return;
 
+  if ((nextStatus === "DONE" || oldStatus === "DONE") && !canMoveToDone()) {
+    notifyResult(
+      "Chỉ Chủ dự án (Owner) hoặc Quản trị viên (Admin) mới có quyền chuyển công việc sang hoặc ra khỏi trạng thái Hoàn thành.",
+      "error"
+    );
+    renderAllViews();
+    return;
+  }
+
   task.status = nextStatus;
   apiFilteredTasks = null;
   renderAllViews();
@@ -1074,12 +986,17 @@ function setupColumnDropzones() {
 
     col.addEventListener("dragover", (e) => {
       e.preventDefault();
+      if (targetStatus === "DONE" && !canMoveToDone()) {
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "none";
+        return;
+      }
       if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
       col.classList.add("is-drag-over");
     });
 
     col.addEventListener("dragenter", (e) => {
       e.preventDefault();
+      if (targetStatus === "DONE" && !canMoveToDone()) return;
       col.classList.add("is-drag-over");
     });
 
@@ -1110,6 +1027,16 @@ function getLocalDateWithOffset(daysOffset) {
   return yyyy + "-" + mm + "-" + dd;
 }
 
+function syncTaskModalDoneOption(currentStatus) {
+  if (!taskStatusSelect) return;
+  const doneOpt = taskStatusSelect.querySelector('option[value="DONE"]');
+  if (doneOpt) {
+    const allowed = canMoveToDone() || String(currentStatus || "").toUpperCase() === "DONE";
+    doneOpt.disabled = !allowed;
+    doneOpt.textContent = allowed ? "Hoàn thành (DONE)" : "Hoàn thành (DONE - Chỉ Owner/Admin)";
+  }
+}
+
 /* ---------- MODAL TẠO / SỬA / XÓA TASK ---------- */
 function openCreateTaskModal(defaultStatus = "TODO") {
   if (!taskModal) return;
@@ -1117,6 +1044,10 @@ function openCreateTaskModal(defaultStatus = "TODO") {
     notifyResult("Người xem (Viewer) không có quyền tạo công việc mới.", "error");
     return;
   }
+  const safeDefaultStatus =
+    String(defaultStatus || "TODO").toUpperCase() === "DONE" && !canMoveToDone()
+      ? "TODO"
+      : defaultStatus;
   editingTaskIdInput.value = "";
   taskModalHeading.textContent = "Tạo Task mới";
   btnSubmitTask.textContent = "Tạo Task";
@@ -1128,7 +1059,9 @@ function openCreateTaskModal(defaultStatus = "TODO") {
   taskTitleError.classList.remove("is-visible");
   if (taskDescInput) taskDescInput.classList.remove("is-invalid");
   if (taskDescError) taskDescError.classList.remove("is-visible");
-  taskStatusSelect.value = defaultStatus;
+  syncTaskModalDoneOption(safeDefaultStatus);
+  taskStatusSelect.disabled = false;
+  taskStatusSelect.value = safeDefaultStatus;
   taskPrioritySelect.value = "MEDIUM";
   taskDueDateInput.value = getLocalDateWithOffset(4);
 
@@ -1151,7 +1084,10 @@ function openEditTaskModal(taskId) {
 
   taskTitleInput.value = task.title || "";
   taskAssigneeSelect.value = task.assignee_id ? String(task.assignee_id) : "";
-  taskStatusSelect.value = String(task.status || "TODO").toUpperCase();
+  const currentTaskStatus = String(task.status || "TODO").toUpperCase();
+  syncTaskModalDoneOption(currentTaskStatus);
+  taskStatusSelect.value = currentTaskStatus;
+  taskStatusSelect.disabled = !editable || (currentTaskStatus === "DONE" && !canMoveToDone());
   taskPrioritySelect.value = String(task.priority || "MEDIUM").toUpperCase();
   taskDueDateInput.value = task.due_date || "";
   taskDescInput.value = task.description || "";
@@ -1253,6 +1189,17 @@ if (taskForm) {
     const status = (taskStatusSelect.value || "TODO").toUpperCase();
     const priority = (taskPrioritySelect.value || "MEDIUM").toUpperCase();
     const dueDate = taskDueDateInput.value || "";
+
+    const editingExisting = editingId ? tasksList.find((t) => Number(t.id) === editingId) : null;
+    const oldExistingStatus = editingExisting ? String(editingExisting.status || "TODO").toUpperCase() : "";
+    if ((status === "DONE" || oldExistingStatus === "DONE") && !canMoveToDone()) {
+      notifyResult(
+        "Chỉ Chủ dự án (Owner) hoặc Quản trị viên (Admin) mới có quyền đặt hoặc thay đổi trạng thái Hoàn thành.",
+        "error"
+      );
+      if (btnSubmitTask) btnSubmitTask.disabled = false;
+      return;
+    }
 
     try {
       if (editingId) {

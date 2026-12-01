@@ -1137,16 +1137,27 @@ select.is-invalid {
 
 .toast-container {
   position: fixed;
+  left: auto;
   right: 18px;
   bottom: 18px;
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 10px;
-  z-index: 250;
+  width: auto;
+  max-width: min(420px, calc(100vw - 36px));
+  z-index: 9999;
   pointer-events: none;
 }
 
 .toast {
+  position: fixed;
+  left: auto;
+  right: 18px;
+  bottom: 18px;
+  z-index: 9999;
+  width: fit-content;
+  max-width: min(420px, calc(100vw - 36px));
   padding: 11px 18px;
   border-radius: 10px;
   color: #ffffff;
@@ -1154,6 +1165,14 @@ select.is-invalid {
   font-weight: 500;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
   pointer-events: auto;
+}
+
+.toast-container .toast {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  max-width: 100%;
 }
 
 .toast-success {
@@ -1375,11 +1394,28 @@ select.is-invalid {
     padding: 18px;
   }
 
-  .toast {
-    left: 14px;
+  .toast-container {
+    left: auto;
     right: 14px;
     bottom: 14px;
-    text-align: center;
+    max-width: calc(100vw - 28px);
+    align-items: flex-end;
+  }
+
+  .toast {
+    left: auto;
+    right: 14px;
+    bottom: 14px;
+    width: fit-content;
+    max-width: calc(100vw - 28px);
+    text-align: left;
+  }
+
+  .toast-container .toast {
+    left: auto;
+    right: auto;
+    bottom: auto;
+    max-width: 100%;
   }
 }
 
