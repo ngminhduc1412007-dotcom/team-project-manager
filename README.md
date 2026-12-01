@@ -13,7 +13,7 @@
 [![Frontend](https://img.shields.io/badge/Frontend-HTML5%20%7C%20CSS3%20%7C%20Vanilla%20JS-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](#)
 
 <p align="center">
-  <b>Student Project Hub</b> là ứng dụng web quản lý dự án học thuật theo mô hình Agile/Kanban, giúp các nhóm sinh viên tổ chức đồ án môn học, phân công nhiệm vụ, theo dõi hạn chót và hỗ trợ giảng viên hướng dẫn giám sát tiến độ theo thời gian thực.
+  <b>Student Project Management</b> là ứng dụng web quản lý dự án học thuật theo mô hình Agile/Kanban, giúp các nhóm sinh viên tổ chức đồ án môn học, phân công nhiệm vụ, theo dõi hạn chót và hỗ trợ giảng viên hướng dẫn giám sát tiến độ theo thời gian thực.
 </p>
 
 [Tính năng nổi bật](#-tính-năng-nổi-bật) •
