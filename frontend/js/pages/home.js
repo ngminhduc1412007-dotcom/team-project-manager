@@ -230,6 +230,16 @@ function initScrollReveals() {
   );
 
   nodes.forEach((n) => observer.observe(n));
+
+  // Fallback an toàn: đảm bảo không khối nào bị kẹt ở opacity: 0 nếu observer chưa kịp kích hoạt
+  setTimeout(() => {
+    nodes.forEach((n) => {
+      if (!n.classList.contains("is-visible")) {
+        n.classList.add("is-visible");
+        n.querySelectorAll("[data-count-to]").forEach(animateMetricValue);
+      }
+    });
+  }, 550);
 }
 
 /* ---------- Interactive 5-Chapter Workflow Storyboard ---------- */
