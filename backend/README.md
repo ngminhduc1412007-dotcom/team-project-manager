@@ -1,4 +1,4 @@
-# Hướng dẫn Cài đặt & Khởi chạy Backend — Student Project Hub
+# Hướng dẫn Cài đặt & Khởi chạy Backend — Student Project Management
 
 Tài liệu này hướng dẫn chi tiết từng bước để thiết lập môi trường, kết nối cơ sở dữ liệu MySQL, khởi chạy máy chủ **Backend (FastAPI)** và kiểm thử các API của hệ thống **Student Project Hub**.
 
