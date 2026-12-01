@@ -352,11 +352,14 @@ function getBadge(status) {
 }
 
 function getEffectiveProjectStatus(p) {
+  if (p && p.status) {
+    const raw = String(p.status).toUpperCase();
+    if (raw === "IN_PROGRESS") return "ACTIVE";
+    return raw;
+  }
   const saved = localStorage.getItem("sph_project_status_" + p.id);
   if (saved) return saved;
-  const raw = String(p.status || "ACTIVE").toUpperCase();
-  if (raw === "IN_PROGRESS") return "ACTIVE";
-  return raw;
+  return "ACTIVE";
 }
 
 function getEffectiveMemberCount(p) {
@@ -391,21 +394,6 @@ function getMemberAvatarColor(key) {
 
 function getProjectMembersList(p) {
   if (!p) return [];
-  try {
-    const raw = localStorage.getItem("sph_members_project_" + p.id);
-    if (raw) {
-      const arr = JSON.parse(raw);
-      if (Array.isArray(arr) && arr.length > 0) {
-        return arr.map((m) => ({
-          id: m.user_id || m.id,
-          full_name: (m.user && (m.user.full_name || m.user.email)) || m.full_name || m.email || "Thành viên",
-          email: (m.user && m.user.email) || m.email || "",
-          role: String(m.role || "member").toLowerCase(),
-        }));
-      }
-    }
-  } catch (e) { }
-
   if (Array.isArray(p.members) && p.members.length > 0) {
     return p.members.map((m) => ({
       id: m.user_id || (m.user && m.user.id) || m.id,
@@ -415,23 +403,13 @@ function getProjectMembersList(p) {
     }));
   }
 
-  const targetCount = typeof p.members === "number" && p.members > 0 ? p.members : 1;
   const ownerName = (p.owner && (p.owner.full_name || p.owner.email)) || "Chủ dự án";
-  const result = [{
+  return [{
     id: p.owner_id || (p.owner && p.owner.id) || 1,
     full_name: ownerName,
     email: (p.owner && p.owner.email) || "",
     role: "owner",
   }];
-
-  let offset = (Number(p.id) || 1) % DEMO_TEAM_POOL.length;
-  for (let i = 0; i < DEMO_TEAM_POOL.length && result.length < targetCount; i++) {
-    const candidate = DEMO_TEAM_POOL[(offset + i) % DEMO_TEAM_POOL.length];
-    if (candidate.full_name.toLowerCase() !== ownerName.toLowerCase()) {
-      result.push({ ...candidate });
-    }
-  }
-  return result;
 }
 
 function renderProjectMembersStrip(p) {
@@ -473,17 +451,19 @@ function renderProjectMembersStrip(p) {
 
 function canUserChangeProjectStatus(p) {
   const currentUser = (typeof auth !== "undefined" && auth.getUser) ? auth.getUser() : null;
-  if (!currentUser) return true;
+  if (!currentUser) return false;
   const sysRole = String(currentUser.role || currentUser.system_role || "").toLowerCase();
-  if (sysRole === "admin" || sysRole === "owner") return true;
+  if (sysRole === "admin") return true;
   if (Number(p.owner_id) === Number(currentUser.id)) return true;
-  return true;
+  return false;
 }
 
 async function handleQuickStatusChange(projectId, newStatus) {
-  const target = localProjects.find((item) => Number(item.id) === Number(projectId));
+  const target =
+    currentLoadedProjects.find((item) => Number(item.id) === Number(projectId)) ||
+    localProjects.find((item) => Number(item.id) === Number(projectId));
   if (target && !canUserChangeProjectStatus(target)) {
-    showToast("Chỉ Owner và Admin mới có quyền đổi trạng thái dự án.", "error");
+    showToast("Chỉ Chủ dự án hoặc Admin hệ thống mới có quyền đổi trạng thái dự án.", "error");
     loadProjects();
     return;
   }
@@ -501,11 +481,12 @@ async function handleQuickStatusChange(projectId, newStatus) {
       });
     }
   } catch (e) {
-    // Fallback lưu localStorage khi backend chưa bật
+    showToast((e && e.message) || "Không thể đổi trạng thái dự án.", "error");
+    loadProjects();
+    return;
   }
 
-  localStorage.setItem("sph_project_status_" + projectId, newStatus);
-  if (target) target.status = newStatus;
+  if (target) target.status = backendStatusMap[newStatus] || newStatus;
 
   const labelMap = {
     PLANNING: "Lên kế hoạch",
@@ -627,22 +608,23 @@ async function loadProjects() {
       }
     }
   } catch (err) {
-    // Nếu backend trả về 404: Không tìm thấy dự án phù hợp với từ khóa
+    // Nếu backend trả về 404: Nếu đang ở trang > 1 (ví dụ vừa xóa mục cuối của trang 2), lùi về trang trước
     if (err && err.status === 404) {
+      if (queryState.page > 1) {
+        queryState.page -= 1;
+        return loadProjects();
+      }
       renderProjectList([]);
       return;
     }
-    // Nếu backend trả về 401: Yêu cầu đăng nhập
+    // Nếu backend trả về 401: không rơi sang dữ liệu giả
     if (err && err.status === 401) {
-      console.warn("[Projects] Yêu cầu đăng nhập để truy cập dữ liệu thật:", err.message);
-      if (!auth.getToken()) {
-        grid.innerHTML = "";
-        emptyState.style.display = "block";
-        paginationWrapper.style.display = "none";
-        emptyTitle.textContent = "Yêu cầu đăng nhập";
-        emptyDesc.innerHTML = 'Vui lòng <a href="login.html" style="color: var(--color-primary); font-weight: bold; text-decoration: underline;">đăng nhập</a> để xem danh sách dự án của bạn.';
-        return;
-      }
+      grid.innerHTML = "";
+      emptyState.style.display = "block";
+      paginationWrapper.style.display = "none";
+      emptyTitle.textContent = "Phiên đăng nhập đã hết hạn";
+      emptyDesc.innerHTML = 'Vui lòng <a href="login.html" style="color: var(--color-primary); font-weight: bold; text-decoration: underline;">đăng nhập lại</a> để xem danh sách dự án của bạn.';
+      return;
     }
   }
 
@@ -662,7 +644,7 @@ function renderProjectList(items) {
     paginationWrapper.style.display = "none";
 
     if (queryState.search) {
-      emptyTitle.textContent = 'Không tìm thấy dự án phù hợp với "' + escapeHtml(queryState.search) + '"';
+      emptyTitle.textContent = 'Không tìm thấy dự án phù hợp với "' + queryState.search + '"';
       emptyDesc.textContent = "Vui lòng thử tìm với từ khóa khác hoặc bấm nút Tạo dự án mới.";
     } else if (queryState.my) {
       emptyTitle.textContent = "Bạn chưa có dự án nào";
@@ -701,10 +683,11 @@ function renderProjectList(items) {
 
     const deleteCardBtn = canEditStatus
         ? '<button type="button" class="btn btn-small btn-card-delete" ' +
+        'data-delete-id="' + p.id + '" data-delete-name="' + escapeHtml(p.name) + '" ' +
         'style="background: #fee2e2; color: #b91c1c; border: 1.5px solid #f87171; font-weight: 700; padding: 6px 14px; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; cursor: pointer; transition: all 0.2s;" ' +
         'onmouseover="this.style.background=\'#dc2626\'; this.style.color=\'#ffffff\'; this.style.borderColor=\'#b91c1c\'; this.style.boxShadow=\'0 2px 8px rgba(220, 38, 38, 0.35)\';" ' +
         'onmouseout="this.style.background=\'#fee2e2\'; this.style.color=\'#b91c1c\'; this.style.borderColor=\'#f87171\'; this.style.boxShadow=\'none\';" ' +
-        'onclick="openSingleDeleteModal(' + p.id + ', \'' + escapeHtml(p.name).replace(/'/g, "\\'") + '\')" title="Xóa dự án này">' +
+        'title="Xóa dự án này">' +
         '🗑️ Xóa' +
         '</button>'
         : '';
@@ -1231,10 +1214,24 @@ if (btnExecuteDelete) {
   btnExecuteDelete.addEventListener("click", executeDeleteProjects);
 }
 
-// Bắt sự kiện click chọn thẻ dự án hoặc checkbox trên thẻ
+// Bắt sự kiện click chọn thẻ dự án, nút xóa hoặc checkbox trên thẻ
 if (grid) {
   grid.addEventListener("click", (e) => {
-    if (e.target.closest("a") || e.target.closest("select") || e.target.closest("button")) {
+    const delBtn = e.target.closest(".btn-card-delete");
+    if (delBtn) {
+      e.stopPropagation();
+      const delId = Number(delBtn.dataset.deleteId);
+      const delName = delBtn.dataset.deleteName || "";
+      if (delId) openSingleDeleteModal(delId, delName);
+      return;
+    }
+
+    if (
+      e.target.closest("a") ||
+      e.target.closest("select") ||
+      e.target.closest("button") ||
+      e.target.closest("input.project-card-checkbox")
+    ) {
       return;
     }
     if (!isDeleteMode) return;

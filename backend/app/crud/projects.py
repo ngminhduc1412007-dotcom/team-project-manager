@@ -1,5 +1,6 @@
 from typing import List, Optional, Tuple, Union
 
+from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import (
@@ -9,9 +10,18 @@ from app.core.exceptions import (
     UnauthorizedException,
 )
 from app.crud.project_members import get_user_project_role, is_user_in_project
+from app.models.project_members import ProjectMember
 from app.models.projects import Project
+from app.models.tasks import Task, TaskStatus
 from app.models.users import User
-from app.schemas.projects import ProjectCreate, ProjectStatus, ProjectUpdate
+from app.schemas.project_members import ProjectMemberRole
+from app.schemas.projects import (
+    ProjectCreate,
+    ProjectStatus,
+    ProjectUpdate,
+    _normalize_project_status,
+    _to_naive_datetime,
+)
 from app.schemas.users import UserRole
 
 # Các trường hợp lệ cho phép sắp xếp danh sách dự án
@@ -44,18 +54,13 @@ def _get_project_or_404(db: Session, project_id: int) -> Project:
 
 
 def _is_owner_or_admin(db: Session, project: Project, user: User) -> bool:
-    """Kiểm tra người dùng có phải chủ dự án (owner) hoặc quản trị viên (admin) không."""
+    """Kiểm tra người dùng có phải chủ dự án (owner) hoặc quản trị viên hệ thống (ADMIN) không."""
     # 1. Admin hệ thống (role == 'ADMIN')
-    if getattr(user, "role", None) in (UserRole.ADMIN, "ADMIN"):
+    if getattr(user, "role", None) in (UserRole.ADMIN, "ADMIN", "admin"):
         return True
 
     # 2. Chủ sở hữu dự án (owner_id)
     if project.owner_id == user.id:
-        return True
-
-    # 3. Vai trò trong dự án (owner hoặc admin trong bảng project_members)
-    role = get_user_project_role(db=db, project_id=project.id, user_id=user.id)
-    if role in ("owner", "admin"):
         return True
 
     return False
@@ -85,7 +90,7 @@ def _require_owner(project: Project, current_user_id: int) -> None:
 # ─────────────────────────── CRUD ───────────────────────────────
 
 def create_project(db: Session, data: ProjectCreate, owner_id: int) -> Project:
-    """Tạo dự án mới; người dùng hiện tại trở thành chủ sở hữu."""
+    """Tạo dự án mới; người dùng hiện tại trở thành chủ sở hữu và được thêm vào project_members."""
     status_val = data.status.value if hasattr(data.status, "value") else str(data.status)
     project = Project(
         name=data.name,
@@ -97,6 +102,14 @@ def create_project(db: Session, data: ProjectCreate, owner_id: int) -> Project:
     )
     try:
         db.add(project)
+        db.flush()
+        db.add(
+            ProjectMember(
+                project_id=project.id,
+                user_id=owner_id,
+                role=ProjectMemberRole.OWNER,
+            )
+        )
         db.commit()
         db.refresh(project)
     except Exception:
@@ -146,6 +159,28 @@ def get_project_by_id(
     return project
 
 
+def _attach_task_counts(db: Session, projects: List[Project]) -> None:
+    """Gắn thống kê total_tasks và done_tasks cho danh sách dự án bằng 1 truy vấn nhóm."""
+    if not projects:
+        return
+    project_ids = [p.id for p in projects]
+    rows = (
+        db.query(
+            Task.project_id,
+            func.count(Task.id).label("total"),
+            func.sum(case((Task.status == TaskStatus.DONE, 1), else_=0)).label("done"),
+        )
+        .filter(Task.project_id.in_(project_ids))
+        .group_by(Task.project_id)
+        .all()
+    )
+    stats_map = {r.project_id: (int(r.total or 0), int(r.done or 0)) for r in rows}
+    for p in projects:
+        total_t, done_t = stats_map.get(p.id, (0, 0))
+        setattr(p, "total_tasks", total_t)
+        setattr(p, "done_tasks", done_t)
+
+
 def get_projects(
     db: Session,
     page: int = 1,
@@ -153,16 +188,14 @@ def get_projects(
     owner_id: Optional[int] = None,
     name: Optional[str] = None,
     search: Optional[str] = None,
+    project_status: Optional[str] = None,
     sort_by: str = "created_at",
     sort_order: str = "desc",
+    current_user: Optional[User] = None,
+    my: bool = False,
 ) -> Tuple[List[Project], int]:
     """
-    Lấy danh sách dự án có hỗ trợ tìm kiếm theo tên, phân trang và sắp xếp.
-    - owner_id: lọc theo chủ dự án (tuỳ chọn).
-    - name / search: tìm kiếm theo tên dự án (chứa từ khoá, không phân biệt hoa thường).
-    - sort_by: trường sắp xếp (id, name, created_at, updated_at, deadline).
-    - sort_order: thứ tự sắp xếp (asc hoặc desc).
-    Trả về (danh_sách, tổng_số_bản_ghi).
+    Lấy danh sách dự án có hỗ trợ tìm kiếm theo tên, lọc trạng thái, phân quyền xem, phân trang và sắp xếp.
     """
     if page < 1:
         page = 1
@@ -172,14 +205,50 @@ def get_projects(
     query = db.query(Project).options(
         joinedload(Project.owner), joinedload(Project.members)
     )
-    if owner_id is not None:
+
+    is_system_admin = current_user is not None and getattr(current_user, "role", None) in (
+        UserRole.ADMIN,
+        "ADMIN",
+        "admin",
+    )
+
+    # Bảo vệ IDOR: user thường chỉ được xem các dự án mà mình là owner hoặc thành viên
+    if current_user is not None and (not is_system_admin or my):
+        member_project_ids = (
+            db.query(ProjectMember.project_id)
+            .filter(ProjectMember.user_id == current_user.id)
+            .subquery()
+        )
+        query = query.filter(
+            or_(
+                Project.owner_id == current_user.id,
+                Project.id.in_(member_project_ids),
+            )
+        )
+
+    if owner_id is not None and not my:
         query = query.filter(Project.owner_id == owner_id)
 
-    # Lọc tìm kiếm theo tên dự án (hỗ trợ cả param name lẫn search)
+    # Lọc theo trạng thái dự án (planning, in_progress, completed)
+    if project_status and project_status.strip():
+        try:
+            normalized = _normalize_project_status(project_status, default_on_empty=False)
+        except ValueError as exc:
+            raise BadRequestException(message=str(exc))
+        if normalized is not None:
+            status_val = normalized.value if hasattr(normalized, "value") else str(normalized)
+            query = query.filter(Project.status == status_val)
+
+    # Lọc tìm kiếm theo tên dự án (hỗ trợ cả param name lẫn search, escape ký tự wildcard LIKE)
     search_keyword = (name or search)
     if search_keyword and search_keyword.strip():
-        kw = search_keyword.strip()
-        query = query.filter(Project.name.ilike(f"%{kw}%"))
+        kw = (
+            search_keyword.strip()
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        )
+        query = query.filter(Project.name.ilike(f"%{kw}%", escape="\\"))
 
     # Kiểm tra trường sắp xếp hợp lệ
     sort_by_lower = (sort_by or "created_at").strip().lower()
@@ -206,6 +275,7 @@ def get_projects(
         .limit(page_size)
         .all()
     )
+    _attach_task_counts(db, items)
     return items, total
 
 
@@ -243,6 +313,8 @@ def update_project(
             action_description="chỉnh sửa trạng thái dự án",
         )
         val = update_data["status"]
+        if val is None:
+            raise BadRequestException(message="Trạng thái dự án không được để trống.")
         update_data["status"] = val.value if hasattr(val, "value") else str(val)
 
     # Quyền chung để chỉnh sửa dự án: chỉ owner hoặc admin
@@ -258,8 +330,8 @@ def update_project(
         effective_start = update_data.get("start_date", project.start_date)
         effective_deadline = update_data.get("deadline", project.deadline)
         if effective_start is not None and effective_deadline is not None:
-            start_naive = effective_start.replace(tzinfo=None) if effective_start.tzinfo else effective_start
-            deadline_naive = effective_deadline.replace(tzinfo=None) if effective_deadline.tzinfo else effective_deadline
+            start_naive = _to_naive_datetime(effective_start)
+            deadline_naive = _to_naive_datetime(effective_deadline)
             if deadline_naive < start_naive:
                 raise BadRequestException(
                     message="Hạn chót (deadline) phải lớn hơn hoặc bằng ngày bắt đầu (start_date).",

@@ -445,14 +445,16 @@
   <header id="app-header"></header>
 
   <main class="container">
-    <div class="page-header">
+    <section id="project-access-error" class="card" style="display: none; text-align: center; padding: 36px 24px;"></section>
+
+    <div class="page-header" id="members-page-header">
       <div>
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <h1 id="project-title" style="margin: 0; font-size: 24px;">Dự án: Student Project Hub</h1>
-          <span class="badge badge-active" id="project-status-badge">Đang làm</span>
+          <h1 id="project-title" style="margin: 0; font-size: 24px;">Đang tải dự án...</h1>
+          <span class="badge badge-active" id="project-status-badge">Đang tải</span>
         </div>
         <p id="project-desc" style="margin: 4px 0 0; color: var(--color-muted); font-size: 14px;">
-          Quản lý danh sách thành viên, thêm thành viên qua API và phân quyền vai trò trong dự án
+          Đang đồng bộ danh sách thành viên và quyền hạn của dự án...
         </p>
 
         <div class="project-status-box" id="project-status-controls">
@@ -471,17 +473,18 @@
             (Chỉ Owner và Admin được đổi)
           </span>
         </div>
+      </div>
 
       <div class="project-stats-bar">
         <div class="role-summary-row">
-          <span>Người đăng nhập: <strong id="current-user-label">Lê Quang Huy</strong></span>
-          <span>Vai trò của bạn: <span class="badge badge-owner" id="current-user-role-badge">OWNER</span></span>
-          <span>Thành viên: <strong id="total-members-stat">5</strong></span>
+          <span>Người đăng nhập: <strong id="current-user-label">—</strong></span>
+          <span>Vai trò của bạn: <span class="badge badge-viewer" id="current-user-role-badge">—</span></span>
+          <span>Thành viên: <strong id="total-members-stat">0</strong></span>
         </div>
         <div class="role-breakdown" id="role-breakdown-summary">
-          <span>1 OWNER</span>
+          <span>0 OWNER</span>
           <span>&middot;</span>
-          <span>4 MEMBER</span>
+          <span>0 MEMBER</span>
           <span>&middot;</span>
           <span>0 VIEWER</span>
         </div>
@@ -494,9 +497,9 @@
           </select>
         </div>
       </div>
-    </section>
+    </div>
 
-    <div class="project-subnav">
+    <div class="project-subnav" id="members-subnav">
       <div class="subnav-pills">
         <a href="tasks.html" id="subnav-tasks-link" class="subnav-pill">Bảng Kanban Task</a>
         <a href="members.html" id="subnav-members-link" class="subnav-pill active">Thành viên dự án</a>
@@ -537,7 +540,6 @@
 
           <select id="member-role-select" style="width: 180px;">
             <option value="member">Vai trò: MEMBER</option>
-            <option value="owner">Vai trò: OWNER</option>
             <option value="viewer">Vai trò: VIEWER</option>
           </select>
 
@@ -546,9 +548,9 @@
       </form>
     </div>
 
-    <div class="card">
+    <div class="card" id="members-list-card">
       <div class="toolbar">
-        <h3 style="font-size: 16px; margin: 0;">Danh sách thành viên dự án (<span id="member-count-label">5</span>)</h3>
+        <h3 style="font-size: 16px; margin: 0;">Danh sách thành viên dự án (<span id="member-count-label">0</span>)</h3>
 
         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
           <input
@@ -580,12 +582,7 @@
           </thead>
           <tbody id="members-tbody">
             <tr>
-              <td>1</td>
-              <td><strong>Lê Quang Huy</strong></td>
-              <td>huy.lq@ptit.edu.vn</td>
-              <td><span class="badge badge-owner">OWNER</span></td>
-              <td>01/09/2026</td>
-              <td><span style="font-size: 12px; color: var(--color-muted);">Chủ dự án</span></td>
+              <td colspan="6" class="empty-state">Đang tải danh sách thành viên...</td>
             </tr>
           </tbody>
         </table>

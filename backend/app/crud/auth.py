@@ -1,4 +1,5 @@
 from typing import Any, Dict, Optional
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import (
@@ -71,6 +72,10 @@ def register_user_service(db: Session, register_data: RegisterRequest) -> User:
         db.add(new_user)
         db.commit()
         db.refresh(new_user)
+    except IntegrityError:
+        db.rollback()
+        msg = "Email này đã được sử dụng. Vui lòng chọn email khác."
+        raise BadRequestException(message=msg, errors=msg)
     except Exception:
         db.rollback()
         raise
@@ -110,9 +115,14 @@ def refresh_token_service(db: Session, refresh_token: str) -> Dict[str, Any]:
         msg = "Refresh token không hợp lệ hoặc đã hết hạn."
         raise UnauthorizedException(message=msg, errors=msg)
 
-    # 2. Kiểm tra người dùng còn tồn tại và đang hoạt động hay không
-    email = payload.get("email")
-    user = get_user_by_email(db, email=email) if email else None
+    # 2. Kiểm tra người dùng còn tồn tại và đang hoạt động theo sub (user.id)
+    sub = payload.get("sub")
+    user = None
+    if sub is not None:
+        try:
+            user = db.query(User).filter(User.id == int(sub)).first()
+        except (TypeError, ValueError):
+            user = None
     if not user:
         msg = "Không tìm thấy người dùng tương ứng với token."
         raise UnauthorizedException(message=msg, errors=msg)

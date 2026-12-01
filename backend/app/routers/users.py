@@ -1,10 +1,15 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
 from app.core.response import create_response
-from app.crud.users import change_user_password, update_user_profile, upload_user_avatar
+from app.crud.users import (
+    change_user_password,
+    search_active_users,
+    update_user_profile,
+    upload_user_avatar,
+)
 from app.db.session import get_db
 from app.models.users import User
 from app.schemas.common import ResponseModel
@@ -148,4 +153,38 @@ def change_password_endpoint(
         status_code=status.HTTP_200_OK,
         message="Đổi mật khẩu thành công.",
         data=None,
+    )
+
+
+# 4. API tìm kiếm người dùng đang hoạt động (phục vụ gợi ý mời thành viên dự án)
+@routers.get(
+    "/search",
+    response_model=ResponseModel,
+    status_code=status.HTTP_200_OK,
+    summary="Tìm kiếm người dùng",
+    description="Tìm kiếm danh sách người dùng đang hoạt động theo email hoặc họ tên để mời vào dự án.",
+)
+def search_users_endpoint(
+    request: Request,
+    q: str = Query(default="", max_length=100, description="Từ khóa email hoặc họ tên"),
+    limit: int = Query(default=10, ge=1, le=20, description="Số kết quả tối đa"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    users = search_active_users(db=db, query=q, limit=limit)
+    items = [
+        {
+            "id": u.id,
+            "full_name": u.full_name,
+            "email": u.email,
+            "role": u.role.value if hasattr(u.role, "value") else str(u.role),
+            "avatar_url": u.avatar_url,
+        }
+        for u in users
+    ]
+    return create_response(
+        request=request,
+        status_code=status.HTTP_200_OK,
+        message="Tìm kiếm người dùng thành công.",
+        data=items,
     )

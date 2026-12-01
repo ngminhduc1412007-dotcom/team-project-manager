@@ -33,8 +33,15 @@ class AddMemberByEmailRequest(BaseModel):
     email: EmailStr = Field(..., description="Email của người dùng cần thêm vào dự án")
     role: ProjectMemberRole = Field(
         default=ProjectMemberRole.MEMBER,
-        description="Vai trò trong dự án (admin, member, viewer). Mặc định là member.",
+        description="Vai trò trong dự án (member, viewer). Mặc định là member.",
     )
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v):
+        if isinstance(v, str):
+            return v.strip().lower()
+        return v
 
     @field_validator("role", mode="before")
     @classmethod
@@ -43,6 +50,10 @@ class AddMemberByEmailRequest(BaseModel):
             return ProjectMemberRole.MEMBER
         if isinstance(v, str):
             v = v.strip().lower()
+        if v in (ProjectMemberRole.OWNER, "owner", ProjectMemberRole.ADMIN, "admin"):
+            raise ValueError(
+                "Khi thêm thành viên mới chỉ chấp nhận vai trò 'member' hoặc 'viewer'."
+            )
         return v
 
 

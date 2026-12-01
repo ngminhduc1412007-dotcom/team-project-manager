@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -41,9 +41,9 @@ _STATUS_NORMALIZATION_MAP = {
 # ─────────────────────────── Helpers ─────────────────────────────
 
 def _to_naive_datetime(dt: datetime) -> datetime:
-    """Chuyển đổi datetime (nếu có timezone) về dạng naive để so sánh an toàn."""
+    """Chuyển đổi datetime có timezone về UTC rồi bỏ tzinfo để so sánh nhất quán."""
     if dt.tzinfo is not None:
-        return dt.replace(tzinfo=None)
+        return dt.astimezone(timezone.utc).replace(tzinfo=None)
     return dt
 
 
@@ -202,5 +202,7 @@ class ProjectDetailResponse(ProjectResponse):
     members: List[ProjectMemberResponse] = Field(
         default_factory=list, description="Danh sách thành viên tham gia dự án"
     )
+    total_tasks: int = Field(default=0, description="Tổng số công việc trong dự án")
+    done_tasks: int = Field(default=0, description="Số công việc đã hoàn thành trong dự án")
 
     model_config = ConfigDict(from_attributes=True)

@@ -40,11 +40,71 @@ function getErrorMessage(data, status) {
   return `Lỗi máy chủ (${status || "Không xác định"})`;
 }
 
+let _refreshPromise = null;
+
+async function _tryRefreshAccessToken() {
+  const refreshToken = localStorage.getItem("refresh_token");
+  if (!refreshToken) return null;
+
+  if (!_refreshPromise) {
+    _refreshPromise = axios
+      .post(
+        `${CONFIG.API_BASE_URL}/auth/refresh`,
+        { refresh_token: refreshToken },
+        { headers: { "Content-Type": "application/json" }, timeout: 10000 }
+      )
+      .then((res) => {
+        const payload = res.data && (res.data.data || res.data);
+        const newAccess = payload && payload.access_token;
+        const newRefresh = payload && payload.refresh_token;
+        if (!newAccess) return null;
+        localStorage.setItem("token", newAccess);
+        if (newRefresh) localStorage.setItem("refresh_token", newRefresh);
+        return newAccess;
+      })
+      .catch(() => null)
+      .finally(() => {
+        _refreshPromise = null;
+      });
+  }
+  return _refreshPromise;
+}
+
 http.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     if (error.response) {
       const { status, data } = error.response;
+      const originalConfig = error.config || {};
+      const reqUrl = String(originalConfig.url || "");
+      const isAuthEndpoint =
+        reqUrl.includes("/auth/login") ||
+        reqUrl.includes("/auth/register") ||
+        reqUrl.includes("/auth/refresh");
+
+      if (status === 401 && !isAuthEndpoint && !originalConfig._retry) {
+        originalConfig._retry = true;
+        const newToken = await _tryRefreshAccessToken();
+        if (newToken) {
+          originalConfig.headers = originalConfig.headers || {};
+          originalConfig.headers.Authorization = `Bearer ${newToken}`;
+          return http(originalConfig);
+        }
+        // Không thể làm mới phiên -> xóa phiên và chuyển về trang đăng nhập
+        if (typeof auth !== "undefined" && typeof auth.clearSessionStorage === "function") {
+          auth.clearSessionStorage();
+        } else {
+          localStorage.removeItem("token");
+          localStorage.removeItem("refresh_token");
+          localStorage.removeItem("user");
+        }
+        if (!window.location.pathname.endsWith("/pages/login.html")) {
+          const root = (document.body && document.body.dataset.root) || "./";
+          const current = encodeURIComponent(window.location.pathname + window.location.search);
+          window.location.replace(root + "pages/login.html?redirect=" + current + "&reason=session_expired");
+        }
+      }
+
       return Promise.reject(new ApiError(getErrorMessage(data, status), status, data));
     }
     return Promise.reject(

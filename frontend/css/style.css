@@ -1135,17 +1135,25 @@ select.is-invalid {
   color: #991b1b;
 }
 
-.toast {
+.toast-container {
   position: fixed;
   right: 18px;
   bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 250;
+  pointer-events: none;
+}
+
+.toast {
   padding: 11px 18px;
   border-radius: 10px;
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 500;
-  z-index: 250;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+  pointer-events: auto;
 }
 
 .toast-success {
@@ -1154,6 +1162,10 @@ select.is-invalid {
 
 .toast-error {
   background: var(--color-danger);
+}
+
+.toast-warning {
+  background: #d97706;
 }
 
 .toast-info {

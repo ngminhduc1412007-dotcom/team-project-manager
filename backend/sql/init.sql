@@ -90,11 +90,11 @@ CREATE TABLE IF NOT EXISTS project_members (
 
 -- 6.1. Người dùng mẫu (Mật khẩu mặc định: 'password123')
 INSERT INTO users (id, email, hashed_password, full_name, role, is_active) VALUES
-(1, 'giangvien@example.com', '$2b$12$e86xHwY7e47xU8Kx7qGkEeG5P3qQz2C3x4y5z6a7b8c9d0e1f2g3h', 'TS. Nguyễn Văn Giảng', 'LECTURER', 1),
-(2, 'sinhvien1@example.com', '$2b$12$e86xHwY7e47xU8Kx7qGkEeG5P3qQz2C3x4y5z6a7b8c9d0e1f2g3h', 'Trần Thị Mai', 'STUDENT', 1),
-(3, 'sinhvien2@example.com', '$2b$12$e86xHwY7e47xU8Kx7qGkEeG5P3qQz2C3x4y5z6a7b8c9d0e1f2g3h', 'Lê Hoàng Nam', 'STUDENT', 1),
-(4, 'admin@example.com', '$2b$12$e86xHwY7e47xU8Kx7qGkEeG5P3qQz2C3x4y5z6a7b8c9d0e1f2g3h', 'Quản Trị Viên Hệ Thống', 'ADMIN', 1)
-ON DUPLICATE KEY UPDATE full_name = VALUES(full_name), role = VALUES(role);
+(1, 'giangvien@example.com', '$2b$12$Joeu0j7L7ktOI.AxHX4YY.Ihw9RnHfae.UUDVVwjV/qwSVixVu8gi', 'TS. Nguyễn Văn Giảng', 'LECTURER', 1),
+(2, 'sinhvien1@example.com', '$2b$12$Joeu0j7L7ktOI.AxHX4YY.Ihw9RnHfae.UUDVVwjV/qwSVixVu8gi', 'Trần Thị Mai', 'STUDENT', 1),
+(3, 'sinhvien2@example.com', '$2b$12$Joeu0j7L7ktOI.AxHX4YY.Ihw9RnHfae.UUDVVwjV/qwSVixVu8gi', 'Lê Hoàng Nam', 'STUDENT', 1),
+(4, 'admin@example.com', '$2b$12$Joeu0j7L7ktOI.AxHX4YY.Ihw9RnHfae.UUDVVwjV/qwSVixVu8gi', 'Quản Trị Viên Hệ Thống', 'ADMIN', 1)
+ON DUPLICATE KEY UPDATE hashed_password = VALUES(hashed_password), full_name = VALUES(full_name), role = VALUES(role), is_active = VALUES(is_active);
 
 -- 6.2. Dự án mẫu
 INSERT INTO projects (id, name, description, start_date, deadline, status, owner_id) VALUES

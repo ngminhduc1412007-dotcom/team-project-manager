@@ -1,8 +1,10 @@
 """Module xử lý nghiệp vụ và thao tác cơ sở dữ liệu liên quan đến người dùng (Users)."""
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 import uuid
 from fastapi import UploadFile
+from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import (
@@ -72,6 +74,9 @@ def update_user_profile(
         db.commit()
         db.refresh(user)
         return user
+    except IntegrityError:
+        db.rollback()
+        raise ConflictException(message="Email này đã được sử dụng bởi một tài khoản khác.")
     except Exception:
         db.rollback()
         raise
@@ -122,11 +127,15 @@ def _is_valid_image_magic_bytes(content: bytes) -> bool:
     return False
 
 
-def _remove_old_avatar_file(avatar_url: Optional[str], upload_dir: Path) -> None:
-    """Xóa file ảnh đại diện cũ trên ổ đĩa nếu file nằm trong thư mục upload cục bộ."""
+def _remove_old_avatar_file(
+    avatar_url: Optional[str], upload_dir: Path, owner_user_id: int
+) -> None:
+    """Xóa file ảnh đại diện cũ trên ổ đĩa nếu file thuộc đúng user và nằm trong thư mục upload cục bộ."""
     if not avatar_url or not avatar_url.startswith(AVATAR_URL_PREFIX):
         return
     old_filename = Path(avatar_url).name
+    if not old_filename.startswith(f"user_{owner_user_id}_"):
+        return
     old_path = upload_dir / old_filename
     if old_path.is_file():
         try:
@@ -160,7 +169,7 @@ def upload_user_avatar(
             message="Loại file không hợp lệ. Chỉ chấp nhận file ảnh (image/jpeg, image/png, image/gif, image/webp)."
         )
 
-    content = file.file.read()
+    content = file.file.read(MAX_AVATAR_SIZE_BYTES + 1)
     if not content:
         raise BadRequestException(message="File ảnh tải lên bị rỗng.")
 
@@ -178,10 +187,14 @@ def upload_user_avatar(
         cleaned_name = full_name.strip()
         if not cleaned_name:
             raise BadRequestException(message="Họ và tên không được để trống.")
+        if len(cleaned_name) > 100:
+            raise BadRequestException(message="Họ và tên không được vượt quá 100 ký tự.")
         user.full_name = cleaned_name
 
     if bio is not None:
         cleaned_bio = bio.strip()
+        if len(cleaned_bio) > 1000:
+            raise BadRequestException(message="Mô tả bản thân không được vượt quá 1000 ký tự.")
         user.bio = cleaned_bio if cleaned_bio else None
 
     target_dir = upload_dir or AVATAR_UPLOAD_DIR
@@ -203,6 +216,23 @@ def upload_user_avatar(
             target_path.unlink()
         raise
 
-    _remove_old_avatar_file(old_avatar_url, target_dir)
+    _remove_old_avatar_file(old_avatar_url, target_dir, owner_user_id=user_id)
     return user
+
+
+def search_active_users(db: Session, query: str = "", limit: int = 10) -> List[User]:
+    """Tìm kiếm người dùng đang hoạt động theo email hoặc họ tên (phục vụ mời thành viên)."""
+    safe_limit = max(1, min(limit, 20))
+    q = db.query(User).filter(User.is_active.is_(True))
+    kw = (query or "").strip()
+    if kw:
+        escaped = kw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped}%"
+        q = q.filter(
+            or_(
+                User.email.ilike(pattern, escape="\\"),
+                User.full_name.ilike(pattern, escape="\\"),
+            )
+        )
+    return q.order_by(User.full_name.asc()).limit(safe_limit).all()
 

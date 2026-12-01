@@ -17,8 +17,8 @@ def get_password_strength_error(password: object, is_new_password: bool = True) 
     label = "Mật khẩu mới" if is_new_password else "Mật khẩu"
     if not isinstance(password, str) or not password.strip():
         return f"{label} không được để trống hoặc chỉ chứa khoảng trắng."
-    if len(password) > 100:
-        return f"{label} không được vượt quá 100 ký tự."
+    if len(password) > 100 or len(password.encode("utf-8")) > 72:
+        return f"{label} không được vượt quá 72 byte."
 
     is_strong = (
         len(password) >= 8
@@ -43,9 +43,15 @@ def hash_password(password: str) -> str:
 
 # So sánh mật khẩu người dùng nhập với chuỗi bcrypt đã lưu.
 def verify_password(plain_password: str, hash_password: str) -> bool:
-    password = plain_password.encode()
-    hashed_password = hash_password.encode()
-    return bcrypt.checkpw(password, hashed_password)
+    if not plain_password or not hash_password:
+        return False
+    try:
+        password = plain_password.encode("utf-8")
+        hashed_password = hash_password.encode("utf-8")
+        return bcrypt.checkpw(password, hashed_password)
+    except ValueError:
+        # Chống lỗi 500 "Invalid salt" nếu chuỗi hash trong DB không hợp lệ hoặc mật khẩu > 72 bytes
+        return False
 
 
 # Tạo JWT access token có thời điểm hết hạn và thông tin định danh.
@@ -79,7 +85,7 @@ def _decode_jwt(token: str) -> Dict[str, Any]:
 # Giải mã access token và đảm bảo đúng loại token.
 def decode_access_token(token: str) -> Dict[str, Any]:
     payload = _decode_jwt(token)
-    if payload.get("type") == "refresh":
+    if payload.get("type") != "access":
         raise ValueError("Invalid access token")
     return payload
 

@@ -898,14 +898,16 @@
   <header id="app-header"></header>
 
   <main class="board-container">
-    <section class="project-hero">
+    <section id="project-access-error" style="display: none; background: #ffffff; border: 1px solid var(--color-border); border-radius: 16px; padding: 36px 24px; text-align: center; box-shadow: var(--shadow-sm); margin-bottom: 18px;"></section>
+
+    <section class="project-hero" id="project-hero">
       <div class="hero-left">
         <div class="hero-title-row">
-          <h1 id="project-title">Dự án: Student Project Hub</h1>
-          <span class="badge badge-active" id="project-status-badge">Đang làm</span>
+          <h1 id="project-title">Đang tải dự án...</h1>
+          <span class="badge badge-active" id="project-status-badge">Đang tải</span>
         </div>
         <p id="project-desc" class="hero-desc">
-          Nền tảng quản lý tiến độ đồ án và bài tập nhóm dành cho sinh viên ngành CNTT · Kéo thả thẻ Task giữa các cột để cập nhật trạng thái
+          Đang đồng bộ thông tin dự án và bảng công việc Kanban...
         </p>
 
         <div class="project-status-box" id="project-status-controls">
@@ -927,25 +929,25 @@
       <div class="hero-metrics">
         <div class="metric-box" style="min-width: 160px;">
           <div class="metric-label">Tiến độ hoàn thành</div>
-          <div class="metric-value" id="project-progress-stat">33% (2/6)</div>
+          <div class="metric-value" id="project-progress-stat">0% (0/0)</div>
           <div class="mini-progress-track">
-            <div class="mini-progress-fill" id="project-progress-bar" style="width: 33%;"></div>
+            <div class="mini-progress-fill" id="project-progress-bar" style="width: 0%;"></div>
           </div>
         </div>
 
         <div class="metric-box">
           <div class="metric-label">Quá hạn</div>
-          <div class="metric-value" id="project-overdue-stat" style="color: var(--color-danger);">1 Task</div>
+          <div class="metric-value" id="project-overdue-stat" style="color: var(--color-danger);">0 Task</div>
         </div>
 
         <div class="metric-box">
-          <div class="metric-label">Thành viên (<span id="total-members-stat">5</span>)</div>
+          <div class="metric-label">Thành viên (<span id="total-members-stat">0</span>)</div>
           <div class="avatar-stack" id="hero-avatar-stack"></div>
         </div>
       </div>
     </section>
 
-    <section class="workspace-bar">
+    <section class="workspace-bar" id="workspace-bar">
       <div class="subnav-pills">
         <a href="tasks.html" id="subnav-tasks-link" class="subnav-pill active">Bảng Kanban Task</a>
         <a href="members.html" id="subnav-members-link" class="subnav-pill">Thành viên dự án</a>

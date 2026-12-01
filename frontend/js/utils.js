@@ -11,17 +11,55 @@ function escapeHtml(value) {
 
 function formatDate(value) {
   if (!value) return "—";
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+    const parts = value.trim().split("-").map(Number);
+    const localDate = new Date(parts[0], parts[1] - 1, parts[2]);
+    if (!isNaN(localDate.getTime())) return localDate.toLocaleDateString("vi-VN");
+  }
   const d = new Date(value);
   if (isNaN(d.getTime())) return value;
   return d.toLocaleDateString("vi-VN");
 }
 
+function resolveAvatarUrl(url) {
+  if (!url || typeof url !== "string") return "";
+  const cleaned = url.trim();
+  if (!cleaned) return "";
+  if (/^https?:\/\//i.test(cleaned) || cleaned.startsWith("blob:")) {
+    return cleaned;
+  }
+  if (cleaned.startsWith("/uploads/")) {
+    try {
+      const apiOrigin =
+        typeof CONFIG !== "undefined" && CONFIG.API_BASE_URL
+          ? new URL(CONFIG.API_BASE_URL, window.location.origin).origin
+          : window.location.origin;
+      return apiOrigin + cleaned;
+    } catch {
+      return cleaned;
+    }
+  }
+  return "";
+}
+
 function showToast(message, type = "success") {
+  let container = document.getElementById("sph-toast-container");
+  if (!container) {
+    container = document.createElement("div");
+    container.id = "sph-toast-container";
+    container.className = "toast-container";
+    document.body.appendChild(container);
+  }
   const toast = document.createElement("div");
   toast.className = `toast toast-${type}`;
   toast.textContent = message;
-  document.body.appendChild(toast);
-  setTimeout(() => toast.remove(), 3000);
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.remove();
+    if (container && container.childElementCount === 0) {
+      container.remove();
+    }
+  }, 3200);
 }
 
 // Quản lý xác thực, token và phiên làm việc
@@ -35,6 +73,16 @@ const auth = {
       localStorage.setItem("token", token);
     } else {
       localStorage.removeItem("token");
+    }
+  },
+  getRefreshToken: function () {
+    return localStorage.getItem("refresh_token");
+  },
+  setRefreshToken: function (token) {
+    if (token) {
+      localStorage.setItem("refresh_token", token);
+    } else {
+      localStorage.removeItem("refresh_token");
     }
   },
 
@@ -60,12 +108,31 @@ const auth = {
     return Boolean(localStorage.getItem("token"));
   },
 
-  // 4. Đăng xuất: xóa token, user và chuyển về trang đăng nhập
-  logout: function () {
+  // Xóa toàn bộ dữ liệu phiên cục bộ để tránh rò rỉ giữa các tài khoản
+  clearSessionStorage: function () {
     localStorage.removeItem("token");
+    localStorage.removeItem("refresh_token");
     localStorage.removeItem("user");
+    try {
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith("sph_")) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+      sessionStorage.removeItem("sph_active_project_id");
+    } catch {
+      // Bỏ qua nếu storage không khả dụng
+    }
+  },
+
+  // 4. Đăng xuất: xóa toàn bộ dữ liệu phiên và chuyển về trang đăng nhập
+  logout: function (reasonQuery = "logout=true") {
+    this.clearSessionStorage();
     const root = document.body.dataset.root || "./";
-    window.location.href = root + "pages/login.html?logout=true";
+    window.location.href = root + "pages/login.html?" + reasonQuery;
   },
 
   // 5. Auth Guard: Tự chuyển về trang đăng nhập khi chưa đăng nhập

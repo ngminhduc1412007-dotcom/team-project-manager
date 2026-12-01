@@ -77,8 +77,16 @@ class TaskBase(BaseModel):
     )
     assignee_id: Optional[int] = Field(
         default=None,
+        ge=1,
         description="ID người được giao task (để trống nếu chưa giao)",
     )
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def validate_title_not_blank(cls, v):
+        if v is None or not isinstance(v, str) or not v.strip():
+            raise ValueError("Tiêu đề công việc không được để trống.")
+        return v.strip()
 
 
 class TaskCreate(TaskBase):
@@ -146,11 +154,25 @@ class TaskUpdate(BaseModel):
         ge=1,
     )
 
+    @field_validator("title", mode="before")
+    @classmethod
+    def validate_title_not_null_or_blank(cls, v):
+        if v is None or not isinstance(v, str) or not v.strip():
+            raise ValueError("Tiêu đề công việc không được để trống.")
+        return v.strip()
+
+    @field_validator("priority", mode="before")
+    @classmethod
+    def validate_priority_not_null(cls, v):
+        if v is None:
+            raise ValueError("Độ ưu tiên công việc không được để trống.")
+        return v
+
     @field_validator("status", mode="before")
     @classmethod
     def normalize_status(cls, v):
         if v is None:
-            return v
+            raise ValueError("Trạng thái công việc không được để trống.")
         if isinstance(v, str):
             v_clean = v.strip().lower()
             valid_statuses = [e.value for e in TaskStatus]

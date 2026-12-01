@@ -123,16 +123,45 @@ const AVATAR_PALETTE = [
 ];
 
 const urlParams = new URLSearchParams(window.location.search);
-const currentProjectId = Number(urlParams.get("project_id") || urlParams.get("id") || 1);
+function parsePositiveProjectId(raw) {
+  if (raw === null || raw === undefined || String(raw).trim() === "") return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
 
-const MEMBERS_STORAGE_KEY = "sph_members_project_" + currentProjectId;
-const TASKS_STORAGE_KEY = "sph_tasks_project_" + currentProjectId;
-const STATUS_STORAGE_KEY = "sph_project_status_" + currentProjectId;
+const explicitProjectParam = urlParams.get("project_id") || urlParams.get("id");
+const hasExplicitProjectParam = explicitProjectParam !== null && String(explicitProjectParam).trim() !== "";
+let currentProjectId = parsePositiveProjectId(explicitProjectParam);
+
+function getMembersStorageKey() {
+  return "sph_members_project_" + (currentProjectId || "none");
+}
+function getTasksStorageKey() {
+  return "sph_tasks_project_" + (currentProjectId || "none");
+}
+function getStatusStorageKey() {
+  return "sph_project_status_" + (currentProjectId || "none");
+}
+
+const projectAccessErrorEl = document.getElementById("project-access-error");
+const projectHeroEl = document.getElementById("project-hero");
+const workspaceBarEl = document.getElementById("workspace-bar");
 
 const subnavTasksLink = document.getElementById("subnav-tasks-link");
 const subnavMembersLink = document.getElementById("subnav-members-link");
-if (subnavTasksLink) subnavTasksLink.href = "tasks.html?project_id=" + currentProjectId;
-if (subnavMembersLink) subnavMembersLink.href = "members.html?project_id=" + currentProjectId;
+
+function updateProjectSubnavLinks(projectId) {
+  if (!projectId) return;
+  if (subnavTasksLink) subnavTasksLink.href = "tasks.html?project_id=" + projectId;
+  if (subnavMembersLink) subnavMembersLink.href = "members.html?project_id=" + projectId;
+  try {
+    sessionStorage.setItem("sph_active_project_id", String(projectId));
+  } catch (e) {}
+}
+
+if (currentProjectId) {
+  updateProjectSubnavLinks(currentProjectId);
+}
 
 const projectTitleEl = document.getElementById("project-title");
 const projectDescEl = document.getElementById("project-desc");
@@ -254,33 +283,78 @@ function getMemberUserId(member) {
 }
 
 function loadStoredMembers() {
+  if (!currentProjectId) return [];
   try {
-    const raw = localStorage.getItem(MEMBERS_STORAGE_KEY);
+    const raw = localStorage.getItem(getMembersStorageKey());
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch (e) {}
-  localStorage.setItem(MEMBERS_STORAGE_KEY, JSON.stringify(defaultMembers));
-  return [...defaultMembers];
+  return [];
 }
 
 function loadStoredTasks() {
+  if (!currentProjectId) return [];
   try {
-    const raw = localStorage.getItem(TASKS_STORAGE_KEY);
+    const raw = localStorage.getItem(getTasksStorageKey());
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch (e) {}
-  localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(defaultTasks));
-  return [...defaultTasks];
+  return [];
 }
 
 function saveStoredTasks(list) {
+  if (!currentProjectId) return;
   try {
-    localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(list));
+    localStorage.setItem(getTasksStorageKey(), JSON.stringify(list));
   } catch (e) {}
+}
+
+function showProjectAccessError(title, description, badgeLabel) {
+  projectMeta = null;
+  projectMembers = [];
+  tasksList = [];
+  apiFilteredTasks = [];
+
+  try {
+    if (currentProjectId && sessionStorage.getItem("sph_active_project_id") === String(currentProjectId)) {
+      sessionStorage.removeItem("sph_active_project_id");
+    }
+  } catch (e) {}
+
+  if (projectHeroEl) projectHeroEl.style.display = "none";
+  if (workspaceBarEl) workspaceBarEl.style.display = "none";
+  if (filterResultSummary) filterResultSummary.style.display = "none";
+  if (statusBanner) statusBanner.classList.remove("is-visible");
+  if (kanbanBoard) kanbanBoard.style.display = "none";
+  if (tableViewCard) tableViewCard.classList.remove("is-visible");
+
+  if (projectAccessErrorEl) {
+    projectAccessErrorEl.style.display = "block";
+    projectAccessErrorEl.innerHTML =
+      '<div style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700;margin-bottom:12px;">' +
+      safeEscape(badgeLabel || "Không thể truy cập") +
+      "</div>" +
+      '<h2 style="margin:0 0 8px;font-size:20px;color:#0f172a;">' +
+      safeEscape(title) +
+      "</h2>" +
+      '<p style="margin:0 auto 18px;max-width:520px;font-size:14px;color:#475569;line-height:1.5;">' +
+      safeEscape(description) +
+      "</p>" +
+      '<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">' +
+      '<a href="projects.html" class="btn btn-primary">Quay lại Danh sách dự án</a>' +
+      "</div>";
+  }
+}
+
+function hideProjectAccessError() {
+  if (projectAccessErrorEl) projectAccessErrorEl.style.display = "none";
+  if (projectHeroEl) projectHeroEl.style.display = "";
+  if (workspaceBarEl) workspaceBarEl.style.display = "";
+  setViewMode(currentView);
 }
 
 function isCurrentUserOwnerOrAdmin() {
@@ -327,7 +401,9 @@ function normalizeProjectStatus(status) {
 
 function renderProjectStatusUI(statusValue) {
   const normalized = normalizeProjectStatus(statusValue);
-  localStorage.setItem(STATUS_STORAGE_KEY, normalized);
+  if (currentProjectId) {
+    localStorage.setItem(getStatusStorageKey(), normalized);
+  }
 
   if (projectStatusSelect) projectStatusSelect.value = normalized;
 
@@ -463,30 +539,64 @@ function renderMembersUI() {
   }
 }
 
+function getCurrentUserProjectRole() {
+  const currentUser = typeof auth !== "undefined" && auth.getUser ? auth.getUser() : null;
+  if (!currentUser) return "viewer";
+  const sysRole = String(currentUser.role || currentUser.system_role || "").toLowerCase();
+  if (sysRole === "admin") return "admin";
+  if (projectMeta && Number(projectMeta.owner_id) === Number(currentUser.id)) return "owner";
+  const found = projectMembers.find(
+    (m) => Number(getMemberUserId(m)) === Number(currentUser.id)
+  );
+  if (found && found.role) return String(found.role).toLowerCase();
+  return "member";
+}
+
+function canEditTasks() {
+  const role = getCurrentUserProjectRole();
+  return role !== "viewer";
+}
+
+function canDeleteTasks() {
+  const role = getCurrentUserProjectRole();
+  return role === "owner" || role === "admin";
+}
+
+function applyRolePermissionsUI() {
+  const editable = canEditTasks();
+  if (btnOpenCreateTask) {
+    btnOpenCreateTask.style.display = editable ? "" : "none";
+  }
+  document.querySelectorAll("[data-add-in-col]").forEach((btn) => {
+    btn.style.display = editable ? "" : "none";
+  });
+}
+
 async function syncProjectMembers() {
-  const localMembers = loadStoredMembers();
-  projectMembers = localMembers;
+  projectMembers = [];
+  if (!currentProjectId) {
+    renderMembersUI();
+    applyRolePermissionsUI();
+    return { ok: false, status: 400 };
+  }
 
   try {
     if (typeof api !== "undefined" && api.get) {
       const res = await api.get("/projects/" + currentProjectId + "/members");
       const apiItems = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : null;
-      if (apiItems && apiItems.length > 0) {
-        const merged = [...apiItems];
-        localMembers.forEach((lm) => {
-          const lmEmail = getMemberEmail(lm).toLowerCase();
-          const exists = merged.some(
-            (am) => getMemberEmail(am).toLowerCase() === lmEmail || getMemberUserId(am) === getMemberUserId(lm)
-          );
-          if (!exists) merged.push(lm);
-        });
-        projectMembers = merged;
-        localStorage.setItem(MEMBERS_STORAGE_KEY, JSON.stringify(projectMembers));
+      if (apiItems) {
+        projectMembers = apiItems;
+        localStorage.setItem(getMembersStorageKey(), JSON.stringify(projectMembers));
       }
     }
-  } catch (e) {}
-
-  renderMembersUI();
+    renderMembersUI();
+    applyRolePermissionsUI();
+    return { ok: true };
+  } catch (e) {
+    renderMembersUI();
+    applyRolePermissionsUI();
+    return { ok: false, status: e?.status || 0, message: e?.message || "" };
+  }
 }
 
 function getPriorityBadge(priority) {
@@ -551,7 +661,8 @@ function resolveAssigneeName(task) {
 function mapStatusToBackend(status) {
   const s = String(status || "").toUpperCase();
   if (s === "TODO") return "todo";
-  if (s === "IN_PROGRESS" || s === "REVIEW") return "in_progress";
+  if (s === "IN_PROGRESS") return "in_progress";
+  if (s === "REVIEW") return "review";
   if (s === "DONE") return "done";
   if (s === "CANCELLED") return "cancelled";
   return undefined;
@@ -622,15 +733,15 @@ async function loadTasksWithFilters() {
   if (filters.assignee_id) params.assignee_id = filters.assignee_id;
 
   const hasToken = typeof auth !== "undefined" && auth.getToken ? Boolean(auth.getToken()) : false;
+  const isUnfiltered = !filters.search && !filters.status && !filters.priority && !filters.assignee_id;
 
-  if (hasToken && typeof api !== "undefined" && api.get) {
+  if (hasToken && currentProjectId && typeof api !== "undefined" && api.get) {
     try {
       const res = await api.get("/tasks", params);
       if (seq !== latestFilterSeq) return;
       const rawItems = res?.data?.items || res?.data || res;
       if (Array.isArray(rawItems)) {
         const normalized = rawItems.map(normalizeTaskFromApi);
-        const isUnfiltered = !filters.search && !filters.status && !filters.priority && !filters.assignee_id;
         if (isUnfiltered) {
           tasksList = normalized;
           saveStoredTasks(tasksList);
@@ -645,11 +756,36 @@ async function loadTasksWithFilters() {
     } catch (apiErr) {
       if (seq !== latestFilterSeq) return;
       if (apiErr && apiErr.status === 404) {
-        apiFilteredTasks = [];
+        if (isUnfiltered) {
+          tasksList = [];
+          saveStoredTasks([]);
+          apiFilteredTasks = null;
+        } else {
+          apiFilteredTasks = [];
+        }
         lastFilterSource = "api";
         renderAllViews();
         return;
       }
+      if (apiErr && apiErr.status === 403) {
+        showProjectAccessError(
+          "Bạn không có quyền truy cập dự án này",
+          apiErr.message || "Tài khoản hiện tại không phải là thành viên của dự án này (403 Forbidden).",
+          "403 Forbidden"
+        );
+        return;
+      }
+      notifyResult(
+        (apiErr && apiErr.message) || "Không thể tải danh sách công việc từ máy chủ.",
+        "error"
+      );
+      if (isUnfiltered) {
+        tasksList = [];
+      }
+      apiFilteredTasks = [];
+      lastFilterSource = "api";
+      renderAllViews();
+      return;
     }
   }
 
@@ -688,8 +824,12 @@ function buildKanbanCardHtml(task) {
     return '<option value="' + c.key + '"' + selected + ">" + c.label + "</option>";
   }).join("");
 
+  const editable = canEditTasks();
+
   return (
-    '<article class="task-card" draggable="true" data-task-id="' +
+    '<article class="task-card" draggable="' +
+    (editable ? "true" : "false") +
+    '" data-task-id="' +
     task.id +
     '" data-priority="' +
     priority +
@@ -701,7 +841,7 @@ function buildKanbanCardHtml(task) {
     "</span>" +
     getPriorityBadge(priority) +
     "</div>" +
-    '<span class="drag-grip" title="Kéo thả thẻ sang cột khác">⋮⋮</span>' +
+    (editable ? '<span class="drag-grip" title="Kéo thả thẻ sang cột khác">⋮⋮</span>' : "") +
     "</div>" +
     '<h4 class="task-card-title" data-open-task="' +
     task.id +
@@ -736,7 +876,9 @@ function buildKanbanCardHtml(task) {
     '">Chi tiết</button>' +
     '<select class="quick-move-select" data-quick-move="' +
     task.id +
-    '" aria-label="Chuyển cột trạng thái">' +
+    '" aria-label="Chuyển cột trạng thái"' +
+    (editable ? "" : " disabled") +
+    ">" +
     moveOptions +
     "</select>" +
     "</div>" +
@@ -848,6 +990,12 @@ function renderAllViews() {
 }
 
 async function moveTaskToStatus(taskId, targetStatus) {
+  if (!canEditTasks()) {
+    notifyResult("Người xem (Viewer) không có quyền thay đổi trạng thái công việc.", "error");
+    renderAllViews();
+    return;
+  }
+
   const task = tasksList.find((t) => Number(t.id) === Number(taskId));
   if (!task) return;
 
@@ -857,13 +1005,12 @@ async function moveTaskToStatus(taskId, targetStatus) {
 
   task.status = nextStatus;
   apiFilteredTasks = null;
-  saveStoredTasks(tasksList);
   renderAllViews();
 
   const backendStatusMap = {
     TODO: "todo",
     IN_PROGRESS: "in_progress",
-    REVIEW: "in_progress",
+    REVIEW: "review",
     DONE: "done"
   };
 
@@ -873,8 +1020,16 @@ async function moveTaskToStatus(taskId, targetStatus) {
         status: backendStatusMap[nextStatus] || "todo"
       });
     }
+    saveStoredTasks(tasksList);
   } catch (e) {
-    // Fallback localStorage khi backend chưa bật
+    // Rollback UI ngay lập tức khi API từ chối (403/401/400/500)
+    task.status = oldStatus;
+    renderAllViews();
+    notifyResult(
+      (e && e.message) || "Không thể chuyển trạng thái công việc. Vui lòng thử lại.",
+      "error"
+    );
+    return;
   }
 
   notifyResult(
@@ -946,20 +1101,36 @@ function setupColumnDropzones() {
   });
 }
 
+function getLocalDateWithOffset(daysOffset) {
+  const d = new Date();
+  d.setDate(d.getDate() + daysOffset);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return yyyy + "-" + mm + "-" + dd;
+}
+
 /* ---------- MODAL TẠO / SỬA / XÓA TASK ---------- */
 function openCreateTaskModal(defaultStatus = "TODO") {
   if (!taskModal) return;
+  if (!canEditTasks()) {
+    notifyResult("Người xem (Viewer) không có quyền tạo công việc mới.", "error");
+    return;
+  }
   editingTaskIdInput.value = "";
   taskModalHeading.textContent = "Tạo Task mới";
   btnSubmitTask.textContent = "Tạo Task";
+  btnSubmitTask.style.display = "inline-flex";
   if (btnDeleteInModal) btnDeleteInModal.style.display = "none";
 
   taskForm.reset();
   taskTitleInput.classList.remove("is-invalid");
   taskTitleError.classList.remove("is-visible");
+  if (taskDescInput) taskDescInput.classList.remove("is-invalid");
+  if (taskDescError) taskDescError.classList.remove("is-visible");
   taskStatusSelect.value = defaultStatus;
   taskPrioritySelect.value = "MEDIUM";
-  taskDueDateInput.value = new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10);
+  taskDueDateInput.value = getLocalDateWithOffset(4);
 
   taskModal.classList.add("is-open");
   taskTitleInput.focus();
@@ -969,10 +1140,14 @@ function openEditTaskModal(taskId) {
   const task = tasksList.find((t) => Number(t.id) === Number(taskId));
   if (!task || !taskModal) return;
 
+  const editable = canEditTasks();
+  const deletable = canDeleteTasks();
+
   editingTaskIdInput.value = String(task.id);
-  taskModalHeading.textContent = "Chi tiết & Chỉnh sửa " + (task.code || "Task");
+  taskModalHeading.textContent = (editable ? "Chi tiết & Chỉnh sửa " : "Chi tiết ") + (task.code || "Task");
   btnSubmitTask.textContent = "Lưu thay đổi";
-  if (btnDeleteInModal) btnDeleteInModal.style.display = "inline-flex";
+  btnSubmitTask.style.display = editable ? "inline-flex" : "none";
+  if (btnDeleteInModal) btnDeleteInModal.style.display = deletable ? "inline-flex" : "none";
 
   taskTitleInput.value = task.title || "";
   taskAssigneeSelect.value = task.assignee_id ? String(task.assignee_id) : "";
@@ -983,6 +1158,8 @@ function openEditTaskModal(taskId) {
 
   taskTitleInput.classList.remove("is-invalid");
   taskTitleError.classList.remove("is-visible");
+  if (taskDescInput) taskDescInput.classList.remove("is-invalid");
+  if (taskDescError) taskDescError.classList.remove("is-visible");
   taskModal.classList.add("is-open");
 }
 
@@ -1266,17 +1443,34 @@ if (btnResetFilters) {
 }
 
 window.addEventListener("storage", (e) => {
-  if (e.key === MEMBERS_STORAGE_KEY) {
+  if (!currentProjectId) return;
+  if (e.key === getMembersStorageKey()) {
     projectMembers = loadStoredMembers();
     renderMembersUI();
     renderAllViews();
-  } else if (e.key === STATUS_STORAGE_KEY && e.newValue) {
+  } else if (e.key === getStatusStorageKey() && e.newValue) {
     renderProjectStatusUI(e.newValue);
   }
 });
 
+async function fetchFirstAccessibleProjectId() {
+  if (typeof api === "undefined" || !api.get) return null;
+  try {
+    const res = await api.get("/projects", { page: 1, page_size: 1 });
+    const items = res?.data?.items || (Array.isArray(res?.data) ? res.data : []);
+    if (Array.isArray(items) && items.length > 0 && items[0]?.id) {
+      return Number(items[0].id);
+    }
+  } catch (e) {
+    // 404 khi user chưa có dự án nào
+  }
+  return null;
+}
+
 async function syncProjectDetails() {
-  if (typeof api === "undefined" || !api.get) return;
+  if (!currentProjectId || typeof api === "undefined" || !api.get) {
+    return { ok: false, status: 400, message: "Mã dự án không hợp lệ." };
+  }
   try {
     const res = await api.get("/projects/" + currentProjectId);
     const data = res?.data || res;
@@ -1286,15 +1480,22 @@ async function syncProjectDetails() {
       if (projectTitleEl && projName) {
         projectTitleEl.textContent = "Dự án: " + projName;
       }
-      if (projectDescEl && data.description) {
-        projectDescEl.textContent = data.description;
+      if (projectDescEl) {
+        projectDescEl.textContent =
+          data.description || "Quản lý danh sách công việc và kéo thả trạng thái trên bảng Kanban.";
       }
       if (data.status) {
         renderProjectStatusUI(data.status);
       }
+      return { ok: true };
     }
+    return { ok: false, status: 404, message: "Không tìm thấy thông tin dự án." };
   } catch (err) {
-    // Fallback dữ liệu cục bộ nếu backend chưa chạy
+    return {
+      ok: false,
+      status: err?.status || 0,
+      message: err?.data?.message || err?.message || "Không thể tải thông tin dự án."
+    };
   }
 }
 
@@ -1303,12 +1504,88 @@ async function initTasksPage() {
     return;
   }
   setupColumnDropzones();
-  const savedStatus = localStorage.getItem(STATUS_STORAGE_KEY) || "ACTIVE";
-  renderProjectStatusUI(savedStatus);
-  await syncProjectDetails();
+  tasksList = [];
+  projectMembers = [];
+  projectMeta = null;
+
+  // Nếu URL truyền ?project_id= không hợp lệ (VD: abc, -1)
+  if (hasExplicitProjectParam && !currentProjectId) {
+    showProjectAccessError(
+      "Mã dự án không hợp lệ",
+      "Tham số project_id trên đường dẫn không hợp lệ. Vui lòng chọn một dự án từ danh sách.",
+      "400 Bad Request"
+    );
+    return;
+  }
+
+  // Nếu không có ?project_id= trên URL, lấy từ sessionStorage hoặc dự án đầu tiên của user
+  if (!currentProjectId) {
+    try {
+      const storedId = parsePositiveProjectId(sessionStorage.getItem("sph_active_project_id"));
+      if (storedId) currentProjectId = storedId;
+    } catch (e) {}
+  }
+
+  if (!currentProjectId) {
+    currentProjectId = await fetchFirstAccessibleProjectId();
+  }
+
+  if (!currentProjectId) {
+    showProjectAccessError(
+      "Chưa có dự án nào để hiển thị",
+      "Bạn chưa tham gia hoặc sở hữu dự án nào. Hãy tạo dự án mới hoặc chọn một dự án trong trang Danh sách dự án.",
+      "Chưa có dự án"
+    );
+    return;
+  }
+
+  updateProjectSubnavLinks(currentProjectId);
+
+  let detailResult = await syncProjectDetails();
+
+  // Nếu project_id lấy từ sessionStorage bị xóa/không có quyền (không phải URL tường minh), tự chuyển sang dự án hợp lệ đầu tiên
+  if (!detailResult.ok && !hasExplicitProjectParam && (detailResult.status === 403 || detailResult.status === 404)) {
+    const fallbackId = await fetchFirstAccessibleProjectId();
+    if (fallbackId && fallbackId !== currentProjectId) {
+      currentProjectId = fallbackId;
+      updateProjectSubnavLinks(currentProjectId);
+      detailResult = await syncProjectDetails();
+    } else if (!fallbackId) {
+      showProjectAccessError(
+        "Chưa có dự án nào để hiển thị",
+        "Bạn chưa tham gia hoặc sở hữu dự án nào. Hãy tạo dự án mới trong trang Danh sách dự án.",
+        "Chưa có dự án"
+      );
+      return;
+    }
+  }
+
+  if (!detailResult.ok) {
+    if (detailResult.status === 403) {
+      showProjectAccessError(
+        "Bạn không có quyền truy cập dự án này",
+        detailResult.message || "Chỉ thành viên trong dự án hoặc quản trị viên hệ thống mới có quyền xem bảng công việc.",
+        "403 Forbidden"
+      );
+    } else if (detailResult.status === 404) {
+      showProjectAccessError(
+        "Không tìm thấy dự án #" + currentProjectId,
+        detailResult.message || "Dự án không tồn tại hoặc đã bị xóa khỏi hệ thống.",
+        "404 Not Found"
+      );
+    } else {
+      showProjectAccessError(
+        "Không thể kết nối máy chủ dự án",
+        detailResult.message || "Vui lòng kiểm tra kết nối backend và tải lại trang.",
+        "Lỗi kết nối"
+      );
+    }
+    return;
+  }
+
+  hideProjectAccessError();
   await syncProjectMembers();
-  renderProjectStatusUI(projectMeta?.status || localStorage.getItem(STATUS_STORAGE_KEY) || "ACTIVE");
-  tasksList = loadStoredTasks();
+  renderProjectStatusUI(projectMeta?.status || "ACTIVE");
   await loadTasksWithFilters();
 }
 
