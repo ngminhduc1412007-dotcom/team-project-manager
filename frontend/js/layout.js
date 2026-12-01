@@ -41,8 +41,12 @@ function renderLayout() {
   const safeEsc = typeof escapeHtml === "function" ? escapeHtml : (v) => String(v || "");
 
   const links = MENU.map(function (item) {
-    // Khi đã đăng nhập: chỉ giữ Trang chủ, Dự án của tôi, Nhiệm vụ (ẩn Đăng nhập)
+    // Khi đã đăng nhập: giữ Trang chủ, Dự án của tôi, Nhiệm vụ (ẩn Đăng nhập)
     if (isLoggedIn && item.href === "pages/login.html") {
+      return "";
+    }
+    // Khi chưa đăng nhập: ẩn các mục nội bộ (Dự án của tôi, Nhiệm vụ) trên Header
+    if (!isLoggedIn && (item.href === "pages/projects.html" || item.href === "pages/tasks.html")) {
       return "";
     }
 

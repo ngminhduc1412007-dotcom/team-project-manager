@@ -8,6 +8,9 @@ const loginSection = document.getElementById("login-section");
 const registerSection = document.getElementById("register-section");
 const linkShowRegister = document.getElementById("link-show-register");
 const linkShowLogin = document.getElementById("link-show-login");
+const tabShowLogin = document.getElementById("tab-show-login");
+const tabShowRegister = document.getElementById("tab-show-register");
+const authInlineNotice = document.getElementById("auth-inline-notice");
 
 // Form Đăng nhập
 const loginForm = document.getElementById("login-form");
@@ -28,12 +31,35 @@ const regFullnameError = document.getElementById("reg-fullname-error");
 const regEmailError = document.getElementById("reg-email-error");
 const regPasswordError = document.getElementById("reg-password-error");
 const regConfirmError = document.getElementById("reg-confirm-error");
+const regStrengthFill = document.getElementById("reg-strength-fill");
+const regStrengthText = document.getElementById("reg-strength-text");
 const btnRegister = document.getElementById("btn-register");
 
 // ---------- 2. CHỨC NĂNG CHUYỂN ĐỔI GIAO DIỆN ----------
+function syncAuthTabs(mode) {
+  const isReg = mode === "register";
+  if (tabShowLogin) {
+    tabShowLogin.classList.toggle("is-active", !isReg);
+    tabShowLogin.setAttribute("aria-selected", !isReg ? "true" : "false");
+  }
+  if (tabShowRegister) {
+    tabShowRegister.classList.toggle("is-active", isReg);
+    tabShowRegister.setAttribute("aria-selected", isReg ? "true" : "false");
+  }
+}
+
+function replayPanelAnim(panelEl) {
+  if (!panelEl) return;
+  panelEl.classList.remove("auth-panel-anim");
+  void panelEl.offsetWidth;
+  panelEl.classList.add("auth-panel-anim");
+}
+
 function switchToRegister() {
   loginSection.style.display = "none";
   registerSection.style.display = "block";
+  replayPanelAnim(registerSection);
+  syncAuthTabs("register");
   document.title = "Đăng ký | " + CONFIG.APP_NAME;
   window.location.hash = "register";
   regFullnameInput.focus();
@@ -42,17 +68,83 @@ function switchToRegister() {
 function switchToLogin() {
   registerSection.style.display = "none";
   loginSection.style.display = "block";
+  replayPanelAnim(loginSection);
+  syncAuthTabs("login");
   document.title = "Đăng nhập | " + CONFIG.APP_NAME;
-  history.replaceState(null, null, " ");
+  history.replaceState(null, null, window.location.pathname + window.location.search);
   loginEmailInput.focus();
 }
 
-linkShowRegister.addEventListener("click", switchToRegister);
-linkShowLogin.addEventListener("click", switchToLogin);
+if (linkShowRegister) linkShowRegister.addEventListener("click", switchToRegister);
+if (linkShowLogin) linkShowLogin.addEventListener("click", switchToLogin);
+if (tabShowRegister) tabShowRegister.addEventListener("click", switchToRegister);
+if (tabShowLogin) tabShowLogin.addEventListener("click", switchToLogin);
+
+// Bật/tắt hiển thị mật khẩu
+document.querySelectorAll(".pw-toggle-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const targetId = btn.dataset.togglePw;
+    const input = targetId ? document.getElementById(targetId) : null;
+    if (!input) return;
+    const isHidden = input.type === "password";
+    input.type = isHidden ? "text" : "password";
+    btn.setAttribute("aria-pressed", isHidden ? "true" : "false");
+    btn.innerHTML = isHidden
+      ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>'
+      : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+  });
+});
+
+// Thanh đo độ mạnh mật khẩu lúc đăng ký
+function updateRegStrength(pw) {
+  if (!regStrengthFill || !regStrengthText) return;
+  if (!pw) {
+    regStrengthFill.style.width = "0%";
+    regStrengthFill.style.background = "#e2e8f0";
+    regStrengthText.textContent = "Độ mạnh mật khẩu: Chưa nhập";
+    regStrengthText.style.color = "var(--color-muted)";
+    return;
+  }
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[a-z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9\s]/.test(pw)) score++;
+
+  if (score <= 2) {
+    regStrengthFill.style.width = "34%";
+    regStrengthFill.style.background = "#dc2626";
+    regStrengthText.textContent = "Độ mạnh: Yếu (cần 8+ ký tự, hoa, thường, số, ký tự đặc biệt)";
+    regStrengthText.style.color = "#dc2626";
+  } else if (score <= 4) {
+    regStrengthFill.style.width = "68%";
+    regStrengthFill.style.background = "#d97706";
+    regStrengthText.textContent = "Độ mạnh: Trung bình (hãy thêm đủ 4 nhóm ký tự)";
+    regStrengthText.style.color = "#d97706";
+  } else {
+    regStrengthFill.style.width = "100%";
+    regStrengthFill.style.background = "#16a34a";
+    regStrengthText.textContent = "Độ mạnh: Mạnh (đạt chuẩn bảo mật)";
+    regStrengthText.style.color = "#16a34a";
+  }
+}
+
+if (regPasswordInput) {
+  regPasswordInput.addEventListener("input", (e) => {
+    updateRegStrength(e.target.value);
+  });
+}
 
 // Tự động mở form Đăng ký nếu URL có chứa #register
 if (window.location.hash === "#register") {
   switchToRegister();
+}
+
+function showInlineNotice(msg, variant) {
+  if (!authInlineNotice) return;
+  authInlineNotice.textContent = msg;
+  authInlineNotice.className = "auth-inline-notice is-visible " + (variant || "is-info");
 }
 
 // ---------- 2.1. XỬ LÝ TRẠNG THÁI URL (LOGOUT / AUTH REQUIRED / AUTO REDIRECT) ----------
@@ -64,11 +156,14 @@ if (window.location.hash === "#register") {
 
   if (isLogout) {
     showToast("Đã đăng xuất thành công khỏi hệ thống!", "info");
+    showInlineNotice("Bạn đã đăng xuất an toàn khỏi phiên làm việc.", "is-info");
     // Xóa param ?logout=true khỏi URL để tránh báo lại khi người dùng F5
     const cleanUrl = window.location.pathname + (redirectTarget ? "?redirect=" + redirectTarget : "");
     history.replaceState(null, null, cleanUrl);
   } else if (reason === "auth_required") {
-    showToast("Vui lòng đăng nhập để truy cập trang quản lý dự án!", "error");
+    const msg = "Vui lòng đăng nhập để truy cập trang Dự án và Bảng Nhiệm vụ!";
+    showToast(msg, "error");
+    showInlineNotice(msg, "is-warning");
   } else if (typeof auth !== "undefined" && auth.isAuthenticated && auth.isAuthenticated()) {
     // Nếu người dùng đã đăng nhập từ trước và không phải vừa bấm đăng xuất -> chuyển thẳng vào trang dự án
     auth.redirectIfAuth();

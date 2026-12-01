@@ -6,90 +6,202 @@
   <title>Đăng nhập | Student Project Hub</title>
   <link rel="icon" href="../assets/images/logo.png">
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/auth.css">
 </head>
-<body data-root="../">
+<body data-root="../" class="auth-page">
   <!-- Header dùng chung nạp qua layout.js -->
   <header id="app-header"></header>
 
-  <main class="container">
-    <div class="auth-card card">
+  <main class="auth-main">
+    <div class="auth-shell">
+      <!-- CỘT TRÁI: THÔNG ĐIỆP & TÍNH NĂNG -->
+      <aside class="auth-aside">
+        <div>
+          <span class="auth-aside-pill">
+            <span class="auth-aside-dot" aria-hidden="true"></span>
+            <span>Student Project Hub · PTIT</span>
+          </span>
+          <h1>Quản lý đồ án nhóm chuẩn quy trình</h1>
+          <p class="auth-aside-lead">
+            Đăng nhập bằng tài khoản sinh viên hoặc giảng viên để truy cập dự án, quản lý thành viên và bảng Kanban công việc.
+          </p>
 
-      <!-- PHẦN 1: FORM ĐĂNG NHẬP (Mặc định hiển thị) -->
-      <div id="login-section">
-        <h2>Đăng nhập</h2>
-        <p class="auth-subtitle">Đăng nhập vào hệ thống quản lý đồ án sinh viên</p>
+          <div class="auth-benefits">
+            <div class="auth-benefit-item">
+              <div class="auth-benefit-icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="auth-benefit-title">Quản lý Dự án & Thành viên</div>
+                <div class="auth-benefit-desc">Theo dõi tiến độ, hạn chót và phân công vai trò Owner / Member rõ ràng.</div>
+              </div>
+            </div>
 
-        <form id="login-form" novalidate>
-          <div class="form-group">
-            <label for="login-email">Email sinh viên *</label>
-            <input type="email" id="login-email" placeholder="VD: sinhvien@ptit.edu.vn">
-            <div class="form-error" id="login-email-error"></div>
+            <div class="auth-benefit-item">
+              <div class="auth-benefit-icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="6" height="16" rx="1"></rect>
+                  <rect x="10.5" y="4" width="6" height="11" rx="1"></rect>
+                  <rect x="18" y="4" width="3" height="14" rx="1"></rect>
+                </svg>
+              </div>
+              <div>
+                <div class="auth-benefit-title">Bảng Kanban Kéo thả 4 cột</div>
+                <div class="auth-benefit-desc">Cập nhật trạng thái Cần làm, Đang làm, Chờ duyệt và Hoàn thành tức thì.</div>
+              </div>
+            </div>
+
+            <div class="auth-benefit-item">
+              <div class="auth-benefit-icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="auth-benefit-title">Bảo mật JWT & Auth Guard</div>
+                <div class="auth-benefit-desc">Chỉ người dùng đã xác thực mới được xem dữ liệu dự án và bảng nhiệm vụ.</div>
+              </div>
+            </div>
           </div>
+        </div>
 
-          <div class="form-group">
-            <label for="login-password">Mật khẩu *</label>
-            <input type="password" id="login-password" placeholder="Tối thiểu 8 ký tự">
-            <div class="form-error" id="login-password-error"></div>
-          </div>
+        <div class="auth-aside-foot">
+          <span>Xác thực Bearer JWT · RBAC</span>
+          <a href="../index.html">&larr; Về Trang chủ</a>
+        </div>
+      </aside>
 
-          <div style="margin-top: 20px;">
-            <button type="submit" id="btn-login" class="btn btn-primary w-full">Đăng nhập</button>
-          </div>
-        </form>
-
-        <!-- Tiện ích điền nhanh tài khoản mẫu -->
-        <div class="quick-fill-box">
-          <span style="font-size: 12px; color: var(--color-muted);">Tài khoản kiểm thử nhanh:</span><br>
-          <button type="button" class="btn btn-small" id="btn-quick-fill" style="margin-top: 6px;">
-            Điền nhanh tài khoản mẫu
+      <!-- CỘT PHẢI: FORM ĐĂNG NHẬP & ĐĂNG KÝ -->
+      <section class="auth-form-pane">
+        <div class="auth-mode-tabs" role="tablist" aria-label="Chuyển chế độ tài khoản">
+          <button type="button" class="auth-mode-tab is-active" id="tab-show-login" role="tab" aria-selected="true">
+            Đăng nhập
+          </button>
+          <button type="button" class="auth-mode-tab" id="tab-show-register" role="tab" aria-selected="false">
+            Đăng ký mới
           </button>
         </div>
 
-        <div class="auth-footer">
-          Chưa có tài khoản? <a href="javascript:void(0)" id="link-show-register"><strong>Đăng ký ngay</strong></a>
+        <div id="auth-inline-notice" class="auth-inline-notice" role="status"></div>
+
+        <!-- PHẦN 1: FORM ĐĂNG NHẬP (Mặc định hiển thị) -->
+        <div id="login-section" class="auth-panel-anim">
+          <h2 class="auth-pane-title">Chào mừng quay trở lại</h2>
+          <p class="auth-pane-sub">Nhập thông tin tài khoản để tiếp tục làm việc</p>
+
+          <form id="login-form" novalidate>
+            <div class="form-group">
+              <label for="login-email">Email sinh viên *</label>
+              <div class="auth-input-wrap">
+                <input type="email" id="login-email" autocomplete="email" placeholder="VD: truongnhom1@example.com">
+              </div>
+              <div class="form-error" id="login-email-error"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="login-password">Mật khẩu *</label>
+              <div class="auth-input-wrap has-toggle">
+                <input type="password" id="login-password" autocomplete="current-password" placeholder="Tối thiểu 8 ký tự">
+                <button type="button" class="pw-toggle-btn" data-toggle-pw="login-password" aria-label="Hiện hoặc ẩn mật khẩu" title="Hiện/ẩn mật khẩu">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+              <div class="form-error" id="login-password-error"></div>
+            </div>
+
+            <div style="margin-top: 18px;">
+              <button type="submit" id="btn-login" class="btn-auth-submit">Đăng nhập</button>
+            </div>
+          </form>
+
+          <!-- Tiện ích điền nhanh tài khoản mẫu -->
+          <div class="auth-quick-demo">
+            <div class="auth-quick-info">
+              <strong>Tài khoản demo nhanh:</strong><br>
+              <span><code>truongnhom1@example.com</code> · <code>password123</code></span>
+            </div>
+            <button type="button" class="btn btn-small" id="btn-quick-fill">
+              Điền nhanh
+            </button>
+          </div>
+
+          <div class="auth-footer">
+            Chưa có tài khoản? <a href="javascript:void(0)" id="link-show-register"><strong>Đăng ký ngay</strong></a>
+          </div>
         </div>
-      </div>
 
-      <!-- PHẦN 2: FORM ĐĂNG KÝ (Mặc định ẩn, chỉ hiện khi người dùng bấm Đăng ký ngay) -->
-      <div id="register-section" style="display: none;">
-        <h2>Tạo tài khoản mới</h2>
-        <p class="auth-subtitle">Đăng ký tài khoản sinh viên để tham gia nhóm đồ án</p>
+        <!-- PHẦN 2: FORM ĐĂNG KÝ (Mặc định ẩn, chỉ hiện khi người dùng chuyển sang Đăng ký) -->
+        <div id="register-section" class="auth-panel-anim" style="display: none;">
+          <h2 class="auth-pane-title">Tạo tài khoản mới</h2>
+          <p class="auth-pane-sub">Đăng ký tài khoản sinh viên để tham gia nhóm đồ án</p>
 
-        <form id="register-form" novalidate>
-          <div class="form-group">
-            <label for="reg-fullname">Họ và tên sinh viên *</label>
-            <input type="text" id="reg-fullname" placeholder="VD: Nguyễn Văn A">
-            <div class="form-error" id="reg-fullname-error"></div>
+          <form id="register-form" novalidate>
+            <div class="form-group">
+              <label for="reg-fullname">Họ và tên sinh viên *</label>
+              <div class="auth-input-wrap">
+                <input type="text" id="reg-fullname" autocomplete="name" placeholder="VD: Nguyễn Văn A">
+              </div>
+              <div class="form-error" id="reg-fullname-error"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="reg-email">Email sinh viên *</label>
+              <div class="auth-input-wrap">
+                <input type="email" id="reg-email" autocomplete="email" placeholder="VD: nguyenvana@ptit.edu.vn">
+              </div>
+              <div class="form-error" id="reg-email-error"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="reg-password">Mật khẩu *</label>
+              <div class="auth-input-wrap has-toggle">
+                <input type="password" id="reg-password" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự, gồm hoa, thường, số, ký tự đặc biệt">
+                <button type="button" class="pw-toggle-btn" data-toggle-pw="reg-password" aria-label="Hiện hoặc ẩn mật khẩu" title="Hiện/ẩn mật khẩu">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+              <div class="reg-strength-wrap">
+                <div class="reg-strength-track">
+                  <div class="reg-strength-fill" id="reg-strength-fill"></div>
+                </div>
+                <div class="reg-strength-text" id="reg-strength-text">Độ mạnh mật khẩu: Chưa nhập</div>
+              </div>
+              <div class="form-error" id="reg-password-error"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="reg-confirm">Nhập lại mật khẩu *</label>
+              <div class="auth-input-wrap has-toggle">
+                <input type="password" id="reg-confirm" autocomplete="new-password" placeholder="Nhập lại chính xác mật khẩu trên">
+                <button type="button" class="pw-toggle-btn" data-toggle-pw="reg-confirm" aria-label="Hiện hoặc ẩn mật khẩu xác nhận" title="Hiện/ẩn mật khẩu">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+              <div class="form-error" id="reg-confirm-error"></div>
+            </div>
+
+            <div style="margin-top: 18px;">
+              <button type="submit" id="btn-register" class="btn-auth-submit">Đăng ký tài khoản</button>
+            </div>
+          </form>
+
+          <div class="auth-footer">
+            Đã có tài khoản? <a href="javascript:void(0)" id="link-show-login"><strong>Đăng nhập ngay</strong></a>
           </div>
-
-          <div class="form-group">
-            <label for="reg-email">Email sinh viên *</label>
-            <input type="email" id="reg-email" placeholder="VD: nguyenvana@ptit.edu.vn">
-            <div class="form-error" id="reg-email-error"></div>
-          </div>
-
-          <div class="form-group">
-            <label for="reg-password">Mật khẩu *</label>
-            <input type="password" id="reg-password" placeholder="Tối thiểu 8 ký tự, gồm chữ hoa, thường, số, ký tự đặc biệt">
-            <div class="form-error" id="reg-password-error"></div>
-          </div>
-
-          <div class="form-group">
-            <label for="reg-confirm">Nhập lại mật khẩu *</label>
-            <input type="password" id="reg-confirm" placeholder="Nhập lại chính xác mật khẩu trên">
-            <div class="form-error" id="reg-confirm-error"></div>
-          </div>
-
-          <div style="margin-top: 20px;">
-            <button type="submit" id="btn-register" class="btn btn-primary w-full">Đăng ký tài khoản</button>
-          </div>
-        </form>
-
-        <div class="auth-footer">
-          Đã có tài khoản? <a href="javascript:void(0)" id="link-show-login"><strong>Đăng nhập ngay</strong></a>
         </div>
-      </div>
-
+      </section>
     </div>
   </main>
 
@@ -103,4 +215,3 @@
   <script src="../js/pages/login.js"></script>
 </body>
 </html>
-

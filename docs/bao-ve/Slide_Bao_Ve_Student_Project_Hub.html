@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slide Bảo Vệ Đồ Án — Student Project Hub (PTIT)</title>
+  <style>
+    :root {
+      --primary: #163b65;
+      --primary-light: #2563eb;
+      --primary-soft: #eef4fb;
+      --accent: #2fa84f;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --text-sub: #475569;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --bg: #0f172a;
+      --slide-bg: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Thanh điều khiển trình chiếu */
+    .deck-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px;
+      background: #1e293b;
+      color: #e2e8f0;
+      border-bottom: 1px solid #334155;
+      font-size: 13px;
+      flex-wrap: wrap;
+      z-index: 50;
+    }
+
+    .deck-brand {
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .deck-pill {
+      background: rgba(37, 99, 235, 0.25);
+      color: #93c5fd;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .deck-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      background: #475569;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .ctrl-btn.primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+
+    .ctrl-btn.primary:hover {
+      background: #1d4ed8;
+    }
+
+    /* Sân khấu trình chiếu 16:9 */
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      gap: 14px;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1080px;
+      min-height: 600px;
+      background: var(--slide-bg);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      padding: 42px 48px;
+      position: relative;
+      flex-direction: column;
+      justify-content: space-between;
+      animation: slideFade 0.22s ease;
+    }
+
+    .slide.is-active {
+      display: flex;
+    }
+
+    @keyframes slideFade {
+      from { opacity: 0.4; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 22px;
+    }
+
+    .slide-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .slide-num {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .slide h1 {
+      font-size: 38px;
+      line-height: 1.2;
+      color: var(--primary);
+      margin-bottom: 14px;
+      letter-spacing: -0.02em;
+    }
+
+    .slide h2 {
+      font-size: 27px;
+      line-height: 1.25;
+      color: var(--primary);
+      margin-bottom: 18px;
+      letter-spacing: -0.015em;
+    }
+
+    .slide-subtitle {
+      font-size: 17px;
+      color: var(--text-sub);
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .slide-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Slide Cover */
+    .slide-cover {
+      background: linear-gradient(135deg, #0f2947 0%, #163b65 55%, #1d4ed8 100%);
+      color: #ffffff;
+    }
+
+    .slide-cover .slide-top,
+    .slide-cover .slide-footer {
+      border-color: rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .slide-cover .slide-tag {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+
+    .slide-cover .slide-num {
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    .slide-cover h1 {
+      color: #ffffff;
+      font-size: 44px;
+    }
+
+    .slide-cover .slide-subtitle {
+      color: #dbeafe;
+      font-size: 19px;
+    }
+
+    /* Layouts */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+
+    .box.highlight {
+      background: var(--primary-soft);
+      border-color: #bfdbfe;
+    }
+
+    .box.green {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .box h3 {
+      font-size: 16px;
+      color: var(--primary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .box ul {
+      padding-left: 18px;
+      font-size: 14px;
+      color: var(--text-sub);
+      line-height: 1.65;
+    }
+
+    .box li {
+      margin-bottom: 5px;
+    }
+
+    /* Flow steps */
+    .flow-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 18px 0;
+      flex-wrap: wrap;
+    }
+
+    .flow-step {
+      flex: 1;
+      min-width: 130px;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .flow-step.active {
+      background: var(--primary-soft);
+      border-color: var(--primary-light);
+    }
+
+    .flow-step-num {
+      display: inline-flex;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .flow-step-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .flow-step-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .flow-arrow {
+      font-size: 20px;
+      color: var(--primary-light);
+      font-weight: 700;
+    }
+
+    /* Table */
+    table.slide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      margin-top: 8px;
+    }
+
+    table.slide-table th,
+    table.slide-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    table.slide-table th {
+      background: #f1f5f9;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .stat-num {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--primary-light);
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-top: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .badge-pass { background: #dcfce7; color: #166534; }
+    .badge-role { background: #dbeafe; color: #1d4ed8; }
+
+    /* Ghi chú diễn giả (Speaker Notes) */
+    .speaker-notes {
+      display: none;
+      width: 100%;
+      max-width: 1080px;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px 20px;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+
+    .speaker-notes.is-visible {
+      display: block;
+    }
+
+    .speaker-notes strong {
+      color: #93c5fd;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: #334155;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: #3b82f6;
+      transition: width 0.25s ease;
+    }
+
+    @media (max-width: 820px) {
+      .slide { padding: 24px 20px; min-height: auto; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .flow-arrow { display: none; }
+      .slide h1 { font-size: 28px; }
+      .slide h2 { font-size: 22px; }
+    }
+
+    @media print {
+      @page { size: landscape; margin: 10mm; }
+      body { background: #ffffff; }
+      .deck-toolbar, .speaker-notes, .progress-bar { display: none !important; }
+      .stage { padding: 0; display: block; }
+      .slide {
+        display: flex !important;
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        margin-bottom: 16px;
+        page-break-after: always;
+        break-after: page;
+        min-height: 175mm;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-toolbar">
+    <div class="deck-brand">
+      <span>🎓 Bảo vệ Đồ án: Student Project Hub</span>
+      <span class="deck-pill">PTIT · Sprint 3</span>
+    </div>
+    <div class="deck-controls">
+      <button type="button" class="ctrl-btn" id="btn-prev">← Slide trước</button>
+      <span id="slide-indicator" style="font-weight: 700; min-width: 72px; text-align: center;">1 / 12</span>
+      <button type="button" class="ctrl-btn" id="btn-next">Slide tiếp →</button>
+      <button type="button" class="ctrl-btn" id="btn-notes">📝 Lời thoại (S)</button>
+      <button type="button" class="ctrl-btn" id="btn-fullscreen">⛶ Toàn màn hình (F)</button>
+      <button type="button" class="ctrl-btn primary" onclick="window.print()">🖨️ Xuất PDF</button>
+    </div>
+  </div>
+  <div class="progress-bar"><div class="progress-bar-fill" id="progress-fill" style="width: 8.33%;"></div></div>
+
+  <main class="stage">
+    <!-- SLIDE 1: BÌA -->
+    <section class="slide slide-cover is-active" data-note="Chào mừng thầy/cô và hội đồng. Nhóm chúng em xin trình bày đồ án Student Project Hub — Hệ thống Quản lý Đồ án & Nhóm Sinh viên PTIT. Buổi bảo vệ gồm 4 phần: Tổng quan bài toán & kiến trúc, Demo trực tiếp theo luồng 6 bước, Trình bày chi tiết từng module và Kết quả kiểm thử.">
+      <div class="slide-top">
+        <span class="slide-tag">Đồ án Thực tập / Nhóm CNTT PTIT</span>
+        <span class="slide-num">Slide 01 / 12</span>
+      </div>
+      <div class="slide-body">
+        <h1>STUDENT PROJECT HUB</h1>
+        <p class="slide-subtitle">
+          Hệ thống Quản lý Dự án, Nhiệm vụ Kanban & Phân công Nhóm dành cho Sinh viên CNTT PTIT
+        </p>
+        <div class="grid-2" style="margin-top: 12px;">
+          <div style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 16px 20px;">
+            <div style="font-size: 13px; text-transform: uppercase; color: #93c5fd; font-weight: 700; margin-bottom: 8px;">Thành viên nhóm thực hiện</div>
+            <ul style="padding-left: 18px; font-size: 14.5px; line-height: 1.8; color: #f8fafc;">
+              <li><strong>Nguyễn Minh Đức</strong> — Nhóm trưởng / Backend Core & Auth</li>
+              <li><strong>Lê Quang Huy</strong> — Frontend Thành viên, Hồ sơ & Kanban</li>
+              <li><strong>Lưu Đức Anh (HN1683)</strong> — Frontend Dự án, Auth Guard & Kiểm thử</li>
+              <li><strong>Trần Nhật Long & Hoàng Đức Duy Anh</strong> — Backend Tasks & Validate</li>
+            </ul>
+          </div>
+          <div style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 16px 20px;">
+            <div style="font-size: 13px; text-transform: uppercase; color: #93c5fd; font-weight: 700; margin-bottom: 8px;">Phạm vi Sprint 1 – Sprint 3</div>
+            <ul style="padding-left: 18px; font-size: 14.5px; line-height: 1.8; color: #f8fafc;">
+              <li>Xác thực JWT & Phân quyền RBAC (Owner / Member / Viewer)</li>
+              <li>Quản lý Dự án: Tìm kiếm, Lọc, Sắp xếp, Phân trang, Xóa nhiều</li>
+              <li>Quản lý Thành viên & Kéo thả Task trên Bảng Kanban</li>
+              <li>Đồng bộ giao diện thống nhất & Kiểm thử chéo toàn hệ thống</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Student Project Management System · PTIT</span>
+        <span>Dùng phím ← / → để chuyển slide</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: BÀI TOÁN & MỤC TIÊU -->
+    <section class="slide" data-note="Thực tế sinh viên làm bài tập lớn thường giao việc rời rạc qua chat nên dễ quên deadline và thiếu công cụ theo dõi tiến độ %. Mục tiêu của nhóm là xây dựng một nền tảng web nhẹ, dễ dùng, tập trung đúng vào 4 nghiệp vụ cốt lõi: Tài khoản, Dự án, Thành viên và Kanban Task.">
+      <div class="slide-top">
+        <span class="slide-tag">01 · Bối cảnh & Mục tiêu</span>
+        <span class="slide-num">Slide 02 / 12</span>
+      </div>
+      <div class="slide-body">
+        <h2>Bài toán thực tế & Giải pháp đề xuất</h2>
+        <div class="grid-2">
+          <div class="box">
+            <h3>❗ Khó khăn của sinh viên khi làm đồ án</h3>
+            <ul>
+              <li>Phân công công việc rời rạc qua tin nhắn, dễ trôi thông tin.</li>
+              <li>Không nắm được tỷ lệ hoàn thành (%) và các đầu việc quá hạn.</li>
+              <li>Thiếu cơ chế phân quyền rõ ràng giữa Trưởng nhóm (Owner) và Thành viên.</li>
+              <li>Khó kiểm tra nhanh trên cả máy tính và điện thoại khi họp nhóm.</li>
+            </ul>
+          </div>
+          <div class="box green">
+            <h3>✅ Mục tiêu của Student Project Hub</h3>
+            <ul>
+              <li>Chuẩn hóa quy trình: <strong>Tài khoản → Dự án → Thành viên → Task Kanban</strong>.</li>
+              <li>Tự động tính toán tiến độ % dự án và cảnh báo task quá hạn.</li>
+              <li>Phân quyền chặt chẽ 2 lớp (UI + Backend API 403 Forbidden).</li>
+              <li>Giao diện tối giản, thống nhất, responsive mượt trên Mobile 360px.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Student Project Hub · Bối cảnh & Mục tiêu</span>
+        <span>02</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: KIẾN TRÚC & CÔNG NGHỆ -->
+    <section class="slide" data-note="Về kiến trúc: Backend sử dụng Python FastAPI kết hợp SQLAlchemy ORM và MySQL, chuẩn hóa toàn bộ JSON response và xử lý lỗi tập trung. Frontend viết bằng HTML5, CSS3 design system dùng chung, JavaScript thuần và Axios interceptor tự động gắn Bearer Token.">
+      <div class="slide-top">
+        <span class="slide-tag">02 · Kiến trúc hệ thống</span>
+        <span class="slide-num">Slide 03 / 12</span>
+      </div>
+      <div class="slide-body">
+        <h2>Kiến trúc phân lớp & Công nghệ sử dụng</h2>
+        <div class="grid-3">
+          <div class="box highlight">
+            <h3>🎨 Frontend (SPA/MPA nhẹ)</h3>
+            <ul>
+              <li><strong>HTML5 / CSS3:</strong> Hệ thống CSS biến dùng chung (`style.css`), responsive Mobile & Desktop.</li>
+              <li><strong>Vanilla JS + Axios:</strong> `api.js` tự động gắn JWT Header và chuẩn hóa thông báo lỗi.</li>
+              <li><strong>Layout dùng chung:</strong> `layout.js` đồng bộ Header, Menu & Footer trên mọi trang.</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>⚙️ Backend API (FastAPI)</h3>
+            <ul>
+              <li><strong>FastAPI + Pydantic v2:</strong> Validate đầu vào chặt chẽ, tài liệu Swagger tại `/docs`.</li>
+              <li><strong>JWT (HS256) + Bcrypt:</strong> Xác thực phiên làm việc & mã hóa mật khẩu an toàn.</li>
+              <li><strong>Exception Handler:</strong> Chuẩn hóa lỗi 400, 401, 403, 404, 422 đồng nhất.</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>🗄️ Database (MySQL)</h3>
+            <ul>
+              <li><strong>SQLAlchemy ORM:</strong> Quản lý 4 thực thể chính có quan hệ khóa ngoại và cascade.</li>
+              <li><strong>Index tối ưu:</strong> Đánh index tìm kiếm/lọc trên bảng `projects` và `tasks`.</li>
+              <li><strong>Health Check:</strong> Endpoint `/api/health` giám sát kết nối DB theo thời gian thực.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>FastAPI · SQLAlchemy · MySQL · Vanilla JS + Axios</span>
+        <span>03</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: CSDL & PHÂN QUYỀN -->
+    <section class="slide" data-note="Hệ thống quản lý 4 bảng cốt lõi: users, projects, project_members và tasks. Quyền hạn được kiểm soát ở cả tầng giao diện lẫn Backend Dependency _require_owner_or_admin để đảm bảo thành viên thường không thể sửa hoặc xóa dự án.">
+      <div class="slide-top">
+        <span class="slide-tag">03 · Dữ liệu & Phân quyền</span>
+        <span class="slide-num">Slide 04 / 12</span>
+      </div>
+      <div class="slide-body">
+        <h2>Mô hình dữ liệu & Ma trận phân quyền RBAC</h2>
+        <div class="grid-2">
+          <div class="box">
+            <h3>🔗 4 Thực thể dữ liệu chính</h3>
+            <ul>
+              <li><strong>users:</strong> `id`, `full_name`, `email`, `password_hash`, `role`, `avatar_url`, `bio`.</li>
+              <li><strong>projects:</strong> `id`, `name`, `description`, `start_date`, `deadline`, `status`, `owner_id`.</li>
+              <li><strong>project_members:</strong> `project_id`, `user_id`, `role` (`owner` / `member` / `viewer`).</li>
+              <li><strong>tasks:</strong> `id`, `project_id`, `title`, `priority`, `status`, `assignee_id`, `due_date`.</li>
+            </ul>
+          </div>
+          <div class="box highlight">
+            <h3>🛡️ Quyền hạn theo vai trò</h3>
+            <table class="slide-table">
+              <thead>
+                <tr><th>Thao tác</th><th>Owner / Admin</th><th>Member / Viewer</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Xem Dự án, Thành viên, Task</td><td><span class="badge badge-pass">Được phép</span></td><td><span class="badge badge-pass">Chỉ xem</span></td></tr>
+                <tr><td>Sửa / Đổi trạng thái / Xóa Dự án</td><td><span class="badge badge-pass">Được phép</span></td><td><span class="badge" style="background:#fee2e2;color:#b91c1c;">Khóa (403)</span></td></tr>
+                <tr><td>Thêm / Xóa Thành viên</td><td><span class="badge badge-pass">Được phép</span></td><td><span class="badge" style="background:#fee2e2;color:#b91c1c;">Ẩn / Chặn</span></td></tr>
+                <tr><td>Tạo / Kéo thả Task Kanban</td><td><span class="badge badge-pass">Được phép</span></td><td><span class="badge badge-role">Theo phân công</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Bảo vệ 2 lớp: Frontend Guard + Backend 403 Forbidden</span>
+        <span>04</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: LUỒNG DEMO END-TO-END -->
+    <section class="slide" data-note="Đây là luồng demo trực tiếp xuyên suốt 6 chặng của nhóm: bắt đầu từ Đăng nhập -> tạo và quản lý Dự án -> thêm Thành viên -> tạo Task -> kéo thả trên bảng Kanban -> kiểm tra tiến độ Dashboard và Health Check.">
+      <div class="slide-top">
+        <span class="slide-tag">04 · Kịch bản Demo End-to-End</span>
+        <span class="slide-num">Slide 05 / 12</span>
+      </div>
+      <div class="slide-body">
+        <h2>Luồng Demo tổng thể (6 chặng liên thông)</h2>
+        <div class="flow-row">
+          <div class="flow-step active">
+            <div class="flow-step-num">1</div>
+            <div class="flow-step-title">Đăng nhập</div>
+            <div class="flow-step-sub">login.html<br>JWT + Auth Guard</div>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step active">
+            <div class="flow-step-num">2</div>
+            <div class="flow-step-title">Dự án</div>
+            <div class="flow-step-sub">projects.html<br>CRUD, Lọc, Phân trang</div>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step">
+            <div class="flow-step-num">3</div>
+            <div class="flow-step-title">Thành viên</div>
+            <div class="flow-step-sub">members.html<br>Gợi ý email, RBAC</div>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step">
+            <div class="flow-step-num">4</div>
+            <div class="flow-step-title">Task</div>
+            <div class="flow-step-sub">tasks.html (Bảng)<br>Tạo, Gán, Validate</div>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step">
+            <div class="flow-step-num">5</div>
+            <div class="flow-step-title">Kanban</div>
+            <div class="flow-step-sub">tasks.html (Board)<br>Kéo thả 4 cột</div>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-step active">
+            <div class="flow-step-num">6</div>
+            <div class="flow-step-title">Dashboard</div>
+            <div class="flow-step-sub">index.html & Hero<br>% Tiến độ, Health</div>
+          </div>
+        </div>
+        <div class="box" style="margin-top: 10px;">
+          <h3>🎯 Điểm nhấn khi trình bày demo</h3>
+          <ul>
+            <li>Dữ liệu đồng bộ tức thì xuyên suốt: Thành viên mới thêm ở bước 3 xuất hiện ngay trong dropdown giao việc ở bước 4 và hiển thị trên thẻ dự án ở bước 2.</li>
+            <li>Kéo thả Task sang cột <strong>Hoàn thành (DONE)</strong> ở bước 5 tự động cập nhật phần trăm tiến độ (%) trên cả Hero Bar lẫn thẻ Dự án ở bước 6.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Đăng nhập → Dự án → Thành viên → Task → Kanban → Dashboard</span>
+        <span>05</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: MODULE 1 - TÀI KHOẢN -->
+    <section class="slide" data-note="Ở chặng 1 - Tài khoản & Xác thực: em phụ trách phần lưu Token vào localStorage, Auth Guard chặn truy cập trái phép khi chưa đăng nhập và nút Đăng xuất. Nếu người dùng chưa đăng nhập mà vào thẳng projects.html thì hệ thống tự đẩy về login.html và lưu tham số redirect để quay lại đúng trang sau khi đăng nhập.">
+      <div class="slide-top">
+        <span class="slide-tag">Chặng 1 · Tài khoản & Xác thực</span>
+        <span class="slide-num">Slide 06 / 12</span>
+      </div>
+      <div class="slide-body">
+        <h2>Module Tài khoản, JWT Token & Bảo vệ trang</h2>
+        <div class="grid-2">
+          <div class="box highlight">
+            <h3>🔐 Đăng nhập, Đăng ký & Auth Guard</h3>
+            <ul>
+              <li>Gộp Form Đăng nhập / Đăng ký mượt mà (`login.html`), có tài khoản kiểm thử nhanh.</li>
+              <li>Validate trực tiếp: Email hợp lệ, Mật khẩu tối thiểu 8 ký tự, Khớp mật khẩu xác nhận.</li>
+              <li>Lưu `token` và `user` vào `localStorage`; Axios interceptor tự đính kèm `Authorization: Bearer ...`.</li>
+              <li><strong>Auth Guard:</strong> Chặn truy cập `projects.html` khi chưa có token, tự quay lại trang đích sau khi đăng nhập.</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>👤 Hồ sơ cá nhân & Đổi mật khẩu</h3>
+            <ul>
+              <li>Truy cập trực tiếp từ Chip Tài khoản ở góc phải Header (`profile.html`).</li>
+              <li>Cập nhật Họ tên, Email, Bio, Avatar URL kèm bộ đếm ký tự realtime.</li>
+              <li>Đổi mật khẩu có thanh đo độ mạnh (Strength Bar) và ẩn/hiện mật khẩu.</li>
+              <li>Nút <strong>Đăng xuất</strong> xóa sạch phiên làm việc và điều hướng an toàn.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Phụ trách: Hoàng Đức Duy Anh, Lưu Đức Anh, Lê Quang Huy</span>
+        <span>06</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: MODULE 2 - DỰ ÁN (PHẦN CHÍNH LƯU ĐỨC ANH) -->
+    <section class="slide" data-note="Đây là module chính em (Lưu Đức Anh) trực tiếp xây dựng và hoàn thiện: Trang Quản lý Dự án. Em đảm bảo đầy đủ các nghiệp vụ từ tìm kiếm debounce 300ms, lọc theo trạng thái và Dự án của tôi, sắp xếp đa tiêu chí, phân trang linh hoạt, Modal tạo mới có validate ngày tháng, chế độ chọn xóa nhiều dự án (Batch Delete), đến xử lý trạng thái Loading, Báo lỗi API có nút Thử lại và Trạng thái rỗng thân thiện.">
+      <div class="slide-top">
+        <span class="slide-tag">Chặng 2 · Module trọng tâm (Lưu Đức Anh)</span>
+        <span class="slide-num">Slide 07 / 12</span>
+      </div>
+      <div class="slide-body">
+        <h2>Module Quản lý Dự án (`projects.html` / `projects.js`)</h2>
+        <div class="grid-3">
+          <div class="box highlight">
+            <h3>🔎 Tìm kiếm, Lọc & Phân trang</h3>
+            <ul>
+              <li>Tìm theo tên/mô tả có <strong>Debounce 300ms</strong> chống lag.</li>
+              <li>Lọc theo: <em>Tất cả / Dự án của tôi</em> & Trạng thái (Lập kế hoạch, Đang làm, Hoàn thành).</li>
+              <li>Sắp xếp theo Ngày tạo, Tên, Deadline, Cập nhật, Mã dự án (Tăng/Giảm).</li>
+              <li>Phân trang thông minh (6 / 10 / 20 dòng/trang).</li>
+            </ul>
+          </div>
+          <div class="box highlight">
+            <h3>✏️ Tạo mới & Chọn xóa dự án</h3>
+            <ul>
+              <li>Modal tạo dự án có validate tên bắt buộc và chặn `Deadline &lt; StartDate`.</li>
+              <li>Hiển thị <strong>thành viên đang làm</strong> (avatar stack + tên) ngay trên từng thẻ dự án.</li>
+              <li><strong>Chế độ chọn xóa nhiều (Batch Delete):</strong> Bấm <em>Xóa dự án</em> → tích chọn nhiều thẻ → Modal xác nhận liệt kê tên.</li>
+            </ul>
+          </div>
+          <div class="box green">
+            <h3>⚡ Loading, Lỗi API & Empty State</h3>
+            <ul>
+              <li><strong>Loading:</strong> Spinner xoay mượt khi đang nạp dữ liệu.</li>
+              <li><strong>Báo lỗi API:</strong> Banner cảnh báo kèm mã lỗi, nút <em>Thử lại ngay</em> & chế độ ngoại tuyến.</li>
+              <li><strong>Empty State thân thiện:</strong> Đổi thông điệp & nút hành động theo từng ngữ cảnh lọc/tìm kiếm.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Phụ trách chính: Lưu Đức Anh (HN1683)</span>
+        <span>07</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: MODULE 3 - THÀNH VIÊN & PHÂN QUYỀN -->
+    <section class="slide" data-note="Chặng 3 là Quản lý Thành viên và Phân quyền. Người dùng tìm thành viên theo email với dropdown gợi ý có highlight từ khóa, chặn thêm trùng. Với thành viên thường, nút thêm/xóa và đổi trạng thái bị ẩn/khóa; Backend API kiểm tra chặt và trả 403 Forbidden nếu cố tình gửi request trái phép.">
+      <div class="slide-top">
+        <span class="slide-tag">Chặng 3 · Thành viên & Phân quyền</span>
+        <span class="slide-num">Slide 08 / 12</span>
+      </div>
+      <div class="slide-body">
+        <h2>Module Thành viên Dự án & Bảo vệ quyền hạn</h2>
+        <div class="grid-2">
+          <div class="box">
+            <h3>👥 Tìm kiếm & Quản lý Thành viên</h3>
+            <ul>
+              <li><strong>Autocomplete tìm theo Email:</strong> Gợi ý người dùng theo thời gian thực, highlight từ khóa và khóa người đã ở trong dự án.</li>
+              <li><strong>Gán vai trò:</strong> Hỗ trợ `OWNER`, `MEMBER`, `VIEWER`; lọc & tìm thành viên trong bảng.</li>
+              <li><strong>Xóa có xác nhận:</strong> Modal xác nhận rõ họ tên/email; bảo vệ không cho xóa Owner cuối cùng.</li>
+              <li>Đồng bộ danh sách thành viên sang trang <strong>Dự án</strong> và dropdown giao việc ở trang <strong>Task</strong>.</li>
+            </ul>
+          </div>
+          <div class="box highlight">
+            <h3>🔒 Kiểm thử & Thực thi Phân quyền</h3>
+            <ul>
+              <li><strong>Owner / Admin:</strong> Hiển thị nhãn 👑 Chủ sở hữu, toàn quyền đổi trạng thái, thêm/xóa thành viên, xóa dự án.</li>
+              <li><strong>Member / Viewer:</strong> Hiển thị nhãn 👁️ Thành viên / 🔒 Chỉ xem; khóa dropdown đổi trạng thái, ẩn nút thêm/xóa.</li>
+              <li><strong>Backend Defense:</strong> `_require_owner_or_admin` từ chối mọi request sửa/xóa trái phép với mã `403 Forbidden`.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Phụ trách: Lê Quang Huy, Nguyễn Minh Đức · Test phân quyền: Lưu Đức Anh</span>
+        <span>08</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: MODULE 4 & 5 - TASK & KANBAN -->
+    <section class="slide" data-note="Chặng 4 và 5 là Quản lý Task và Bảng Kanban kéo thả. Người dùng có thể chuyển đổi mượt mà giữa chế độ xem Bảng để rà soát chi tiết và chế độ Kanban 4 cột để kéo thả cập nhật trạng thái tức thì, kèm bộ lọc theo từ khóa, độ ưu tiên và người phụ trách.">
+      <div class="slide-top">
+        <span class="slide-tag">Chặng 4 & 5 · Task & Bảng Kanban</span>
+        <span class="slide-num">Slide 09 / 12</span>
+      </div>
+      <div class="slide-body">
+        <h2>Quản lý Công việc & Bảng Kanban Kéo thả 4 cột</h2>
+        <div class="grid-2">
+          <div class="box">
+            <h3>📝 Tạo, Sửa, Xóa & Lọc Task</h3>
+            <ul>
+              <li>Form Modal tạo/sửa Task đầy đủ: Tiêu đề, Người phụ trách, Cột trạng thái, Độ ưu tiên (`LOW` → `URGENT`), Deadline, Mô tả.</li>
+              <li>Validate tiêu đề bắt buộc, độ dài mô tả, xác nhận trước khi xóa Task.</li>
+              <li><strong>Chế độ xem Bảng (Table View):</strong> Hiển thị rõ mã Task, người làm, ưu tiên, hạn chót, thao tác nhanh.</li>
+              <li>Bộ lọc kết hợp: Tìm tiêu đề + Độ ưu tiên + Người phụ trách.</li>
+            </ul>
+          </div>
+          <div class="box highlight">
+            <h3>🗂️ Bảng Kanban Trực quan (Drag & Drop)</h3>
+            <ul>
+              <li>4 cột chuẩn quy trình: <strong>Cần làm (TODO) → Đang làm (IN_PROGRESS) → Chờ duyệt (REVIEW) → Hoàn thành (DONE)</strong>.</li>
+              <li>Kéo thả thẻ Task giữa các cột hoặc đổi nhanh qua dropdown trên từng thẻ.</li>
+              <li>Nút <strong>`+`</strong> thêm nhanh vào đúng cột mong muốn; viền trái mã hóa màu theo độ ưu tiên.</li>
+              <li>Tự động đếm số Task mỗi cột và đánh dấu đỏ các Task quá hạn.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Phụ trách: Trần Nhật Long, Lê Quang Huy, Nguyễn Minh Đức</span>
+        <span>09</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: DASHBOARD & GIAO DIỆN THỐNG NHẤT -->
+    <section class="slide" data-note="Chặng 6 là Dashboard & Tổng thể giao diện thống nhất. Trang chủ kiểm tra trạng thái kết nối Backend /api/health và phiên đăng nhập. Trên các trang làm việc, Hero Bar và thẻ Dự án hiển thị tự động tỷ lệ % hoàn thành và số task quá hạn. Toàn bộ giao diện dùng chung Header tối giản, responsive mượt trên Mobile 360px.">
+      <div class="slide-top">
+        <span class="slide-tag">Chặng 6 · Dashboard & Giao diện thống nhất</span>
+        <span class="slide-num">Slide 10 / 12</span>
+      </div>
+      <div class="slide-body">
+        <h2>Dashboard Theo dõi Tiến độ & Giao diện Tối giản</h2>
+        <div class="grid-2">
+          <div class="box highlight">
+            <h3>📊 Dashboard & Chỉ số Tiến độ</h3>
+            <ul>
+              <li><strong>Trang chủ (`index.html`):</strong> Giám sát kết nối Backend `/api/health`, trạng thái đăng nhập và lối tắt vào các phân hệ.</li>
+              <li><strong>Project Hero Metrics (`tasks.html`):</strong> Hiển thị % hoàn thành, số Task quá hạn, tổng số thành viên & Avatar Stack.</li>
+              <li><strong>Thẻ Dự án (`projects.html`):</strong> Thanh tiến độ `done_tasks / total_tasks` cập nhật đồng bộ cùng danh sách thành viên đang làm.</li>
+            </ul>
+          </div>
+          <div class="box green">
+            <h3>✨ Cải tiến Giao diện Thống nhất</h3>
+            <ul>
+              <li><strong>Header tối giản thẩm mỹ:</strong> Thanh menu gọn gàng gồm <em>Trang chủ, Dự án của tôi, Nhiệm vụ</em>; bấm vào Chip Tài khoản để vào <em>Hồ sơ</em>.</li>
+              <li><strong>Điều hướng thông minh:</strong> Giữ ngữ cảnh `project_id` khi chuyển qua lại giữa Dự án / Nhiệm vụ / Thành viên.</li>
+              <li><strong>Mobile Responsive:</strong> Menu Hamburger trên màn hình nhỏ, Kanban cuộn ngang snap mượt, bảng cuộn ngang chuẩn 360px.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Đồng bộ giao diện & Responsive đa thiết bị</span>
+        <span>10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: KẾT QUẢ KIỂM THỬ -->
+    <section class="slide" data-note="Trong Sprint 3, nhóm đã thực hiện kiểm thử toàn diện: kiểm thử giao diện tài khoản, trang dự án trên Desktop và Mobile 360px, kiểm thử phân quyền Owner vs Member và test chéo toàn bộ các module. Các lỗi phát hiện đều được ghi bước tái hiện và khắc phục triệt để.">
+      <div class="slide-top">
+        <span class="slide-tag">05 · Đảm bảo chất lượng (QA)</span>
+        <span class="slide-num">Slide 11 / 12</span>
+      </div>
+      <div class="slide-body">
+        <h2>Kết quả Kiểm thử & Khắc phục lỗi (Sprint 3)</h2>
+        <div class="grid-4" style="margin-bottom: 18px;">
+          <div class="box highlight" style="text-align: center;">
+            <div class="stat-num">100%</div>
+            <div class="stat-label">Test Case đạt PASS sau khi sửa lỗi</div>
+          </div>
+          <div class="box" style="text-align: center;">
+            <div class="stat-num">14 TC</div>
+            <div class="stat-label">Kiểm thử Phân quyền Dự án (`TF15A8D`)</div>
+          </div>
+          <div class="box" style="text-align: center;">
+            <div class="stat-num">12 TC</div>
+            <div class="stat-label">Test chéo toàn bộ 5 Module (`TF154BD`)</div>
+          </div>
+          <div class="box green" style="text-align: center;">
+            <div class="stat-num">360px</div>
+            <div class="stat-label">Đạt chuẩn Responsive Mobile & Desktop</div>
+          </div>
+        </div>
+        <div class="box">
+          <h3>🛠️ Các nhóm lỗi tiêu biểu đã phát hiện & xử lý triệt để</h3>
+          <ul>
+            <li><strong>Phân quyền UI & API:</strong> Chặn thành viên thường sửa trạng thái / xóa dự án của người khác (`canUserChangeProjectStatus` + `openBatchDeleteModal` + `403` API).</li>
+            <li><strong>Xử lý lỗi & Validate:</strong> Không nuốt lỗi khi API trả `403/500`, chặn tạo dự án có `Deadline &lt; StartDate`, đồng bộ thông báo lỗi tiếng Việt.</li>
+            <li><strong>Responsive Mobile:</strong> Sửa tràn bảng, tràn menu Header và form 2 cột trên màn hình điện thoại `360×800`.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Kiểm thử giao diện · Phân quyền RBAC · Test chéo toàn hệ thống</span>
+        <span>11</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: TỔNG KẾT & Q&A -->
+    <section class="slide slide-cover" data-note="Trên đây là toàn bộ phần trình bày và demo đồ án Student Project Hub của nhóm chúng em. Em xin chân thành cảm ơn thầy/cô đã lắng nghe và rất mong nhận được góp ý, câu hỏi phản biện từ hội đồng ạ.">
+      <div class="slide-top">
+        <span class="slide-tag">06 · Tổng kết & Hỏi đáp</span>
+        <span class="slide-num">Slide 12 / 12</span>
+      </div>
+      <div class="slide-body">
+        <h1>Tổng kết & Hướng phát triển</h1>
+        <p class="slide-subtitle">
+          Hoàn thiện đầy đủ luồng nghiệp vụ quản lý đồ án nhóm sinh viên với giao diện hiện đại, trực quan và phân quyền an toàn.
+        </p>
+        <div class="grid-2">
+          <div style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 18px 20px;">
+            <h3 style="color: #93c5fd; margin-bottom: 10px; font-size: 16px;">🚀 Hướng phát triển tiếp theo</h3>
+            <ul style="padding-left: 18px; font-size: 14.5px; line-height: 1.75; color: #f8fafc;">
+              <li>Thông báo realtime (Email / WebSocket) khi được giao Task hoặc sắp hết hạn.</li>
+              <li>Đính kèm tài liệu báo cáo trực tiếp vào từng Task và bình luận trao đổi.</li>
+              <li>Biểu đồ Burn-down / Thống kê hiệu suất từng thành viên theo Sprint.</li>
+            </ul>
+          </div>
+          <div style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
+            <div style="font-size: 34px; margin-bottom: 8px;">🙏</div>
+            <div style="font-size: 22px; font-weight: 800; margin-bottom: 6px;">Xin cảm ơn Thầy/Cô!</div>
+            <div style="font-size: 14px; color: #dbeafe;">Nhóm sẵn sàng Demo trực tiếp & trả lời câu hỏi Q&A</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Student Project Hub · PTIT · Q&A</span>
+        <span>12 / 12</span>
+      </div>
+    </section>
+  </main>
+
+  <div class="stage" style="padding-top: 0;">
+    <div class="speaker-notes" id="speaker-notes">
+      <strong>🎙️ Gợi ý lời thoại (Slide hiện tại):</strong> <span id="notes-content"></span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const btnPrev = document.getElementById("btn-prev");
+      const btnNext = document.getElementById("btn-next");
+      const btnNotes = document.getElementById("btn-notes");
+      const btnFullscreen = document.getElementById("btn-fullscreen");
+      const indicator = document.getElementById("slide-indicator");
+      const progressFill = document.getElementById("progress-fill");
+      const notesBox = document.getElementById("speaker-notes");
+      const notesContent = document.getElementById("notes-content");
+      let current = 0;
+
+      function showSlide(index) {
+        if (index < 0) index = 0;
+        if (index >= slides.length) index = slides.length - 1;
+        current = index;
+        slides.forEach((s, i) => s.classList.toggle("is-active", i === current));
+        indicator.textContent = (current + 1) + " / " + slides.length;
+        progressFill.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + "%";
+        btnPrev.disabled = current === 0;
+        btnNext.disabled = current === slides.length - 1;
+        notesContent.textContent = slides[current].dataset.note || "";
+      }
+
+      btnPrev.addEventListener("click", () => showSlide(current - 1));
+      btnNext.addEventListener("click", () => showSlide(current + 1));
+      btnNotes.addEventListener("click", () => notesBox.classList.toggle("is-visible"));
+      btnFullscreen.addEventListener("click", () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+          e.preventDefault();
+          showSlide(current + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          showSlide(current - 1);
+        } else if (e.key === "s" || e.key === "S") {
+          notesBox.classList.toggle("is-visible");
+        } else if (e.key === "f" || e.key === "F") {
+          btnFullscreen.click();
+        }
+      });
+
+      showSlide(0);
+    })();
+  </script>
+</body>
+</html>

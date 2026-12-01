@@ -1149,4 +1149,6 @@ if (demoRoleSwitcher) {
   });
 }
 
-loadProjectMembers();
+if (typeof auth === "undefined" || !auth.requireAuth || auth.requireAuth()) {
+  loadProjectMembers();
+}

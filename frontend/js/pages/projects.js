@@ -1267,5 +1267,7 @@ if (grid) {
   });
 }
 
-// 13. Khởi chạy tải dữ liệu ban đầu
-loadProjects();
+// 13. Bảo vệ trang & Khởi chạy tải dữ liệu ban đầu
+if (typeof auth === "undefined" || !auth.requireAuth || auth.requireAuth()) {
+  loadProjects();
+}

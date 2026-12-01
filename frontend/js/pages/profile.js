@@ -554,4 +554,6 @@ if (passwordForm) {
   });
 }
 
-loadUserProfile();
+if (typeof auth === "undefined" || !auth.requireAuth || auth.requireAuth()) {
+  loadUserProfile();
+}

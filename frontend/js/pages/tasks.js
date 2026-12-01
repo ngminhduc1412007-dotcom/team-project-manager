@@ -1299,6 +1299,9 @@ async function syncProjectDetails() {
 }
 
 async function initTasksPage() {
+  if (typeof auth !== "undefined" && auth.requireAuth && !auth.requireAuth()) {
+    return;
+  }
   setupColumnDropzones();
   const savedStatus = localStorage.getItem(STATUS_STORAGE_KEY) || "ACTIVE";
   renderProjectStatusUI(savedStatus);
