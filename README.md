@@ -2,7 +2,7 @@
 
 <img src="frontend/assets/images/logo.png" alt="Student Project Hub Logo" width="88" />
 
-# Student Project Hub
+# Student Project Management
 ### Nền tảng Quản lý Đồ án, Bài tập Nhóm & Tiến độ Công việc dành cho Sinh viên và Giảng viên
 
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115.5-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
@@ -377,6 +377,6 @@ $env:PYTHONPATH="backend"; backend\venv\Scripts\pytest backend/tests/test_auth_v
 ---
 
 <div align="center">
-  <b>© 2026 Student Project Manager · Nhóm Thực tập Sinh viên Công nghệ Thông tin</b>
+  <b>© 2026 Student Project Management · Nhóm Thực tập Sinh viên Công nghệ Thông tin</b>
 </div>
 
