@@ -4,13 +4,29 @@ Chạy:  uvicorn app.main:app --reload
 Tài liệu API tự sinh: http://127.0.0.1:8000/docs
 """
 from contextlib import asynccontextmanager
-
+import mimetypes
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import OperationalError
+
+# Đảm bảo Windows luôn trả đúng Content-Type cho file CSS/JS tĩnh
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("application/javascript", ".js")
+
+
+class DevStaticFiles(StaticFiles):
+    """StaticFiles tắt cache trình duyệt ở môi trường dev để luôn nhận giao diện mới nhất."""
+
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        if settings.DEBUG and response.status_code == 200:
+            response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+            response.headers["Pragma"] = "no-cache"
+            response.headers["Expires"] = "0"
+        return response
 
 from app import models  # noqa: F401 - import để SQLAlchemy biết các bảng
 from app.core.config import settings
@@ -64,7 +80,7 @@ app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
 # Phục vụ giao diện Frontend tĩnh nếu thư mục frontend tồn tại
 frontend_dir = Path(__file__).resolve().parent.parent.parent / "frontend"
 if frontend_dir.is_dir():
-    app.mount("/", StaticFiles(directory=str(frontend_dir), html=True), name="frontend")
+    app.mount("/", DevStaticFiles(directory=str(frontend_dir), html=True), name="frontend")
 else:
     @app.get("/")
     def root():
